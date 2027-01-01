@@ -5,6 +5,7 @@
       "persistent": true
     },
     "test": {
+      "passThroughEnv": ["TEST_MONGO_URI"],
       "cache": false
     },
     "build": {
