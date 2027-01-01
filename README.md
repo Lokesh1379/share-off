@@ -52,3 +52,9 @@ The reservation lasts ten minutes. Callback verification uses the stored order I
 Use /wallet → Details and actions → List for exchange, then /exchange. Both members need an active exchange listing. The recipient can accept, reject or offer a different listed coupon. The sender can cancel. Acceptance changes both owners and re-encrypts both codes in one MongoDB transaction. The first successful swap closes competing requests. Expired or withdrawn offers cannot be accepted. Use My listings in /market to withdraw expired listings.
 
 Use MongoDB Atlas, a replica set or a sharded cluster for exchanges and integration tests. A standalone MongoDB server rejects exchange actions. No automatic merchant eligibility verification or cash top-ups. Exchange history retains the visible offer descriptions but no codes, private notes, links or screenshots.
+
+## Member conversations
+
+Visit /messages or use Messages on an exchange or sandbox order. Only the two participants can access that thread. The UI loads the latest 100 messages. Blocking stops new messages in both directions across threads. Existing history remains visible. Reports are stored in userReports for manual review. One final review per participant per accepted exchange contributes to the member's marketplace score. The review text stays in the thread. Test orders never affect reputation.
+
+Socket.IO uses the same-origin /api/v1/events polling endpoint through the Next.js rewrite. It only signals inbox changes. Authenticated HTTP requests load content. Use one API instance for this setup. Multiple API replicas would need shared event distribution and session affinity. Browser checks should use two accounts in separate browser profiles.

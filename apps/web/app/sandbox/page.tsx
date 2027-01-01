@@ -75,7 +75,7 @@ export default function Sandbox(){
      <p>Simulated seller earnings on hold · {money(sales.reduce((sum,o)=>sum+o.net,0))} across displayed sales</p>
      <div className="cards">{data.orders.map(o=><article key={o.id}>
        <small>{o.selling?'Sale':'Purchase'} · {o.state.replaceAll('_',' ')}</small>
-       <h3>{o.title} · {money(o.amount)}</h3>
+       <p><a href={'/messages?id='+o.id}>Messages</a></p><h3>{o.title} · {money(o.amount)}</h3>
        <p>{new Date(o.created).toLocaleString('en-IN')}</p>
        {o.selling&&<p>Fee {money(o.fee)} · Net {money(o.net)}</p>}
        {o.code&&<code>{o.code}</code>}
