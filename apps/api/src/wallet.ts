@@ -1,3 +1,4 @@
+import { exchanges } from './exchanges.js'
 import {createHmac} from 'node:crypto'
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto'
 import type {FastifyInstance,FastifyRequest} from 'fastify'
@@ -16,8 +17,8 @@ const fields=z.object({
  url:z.union([z.literal(''),z.url({protocol:/^https$/}).max(2048)]),
  image:z.string().max(2800000).optional()
 }).strict().refine(x=>x.start<=x.expiry && (x.type==='fixed'||x.value<=100))
-type Row=Omit<z.infer<typeof fields>,'image'> & {_id:string,owner:string,photo?:string,redeemed?:string,created:string,received?:boolean,fingerprint?:string,
- listing?:{id:string,visibility:'public'|'private',created:string,hidden?:boolean}}
+export type Row=Omit<z.infer<typeof fields>,'image'> & {_id:string,owner:string,photo?:string,redeemed?:string,created:string,received?:boolean,fingerprint?:string,
+ listing?:{id:string,visibility:'public'|'private'|'exchange',created:string,hidden?:boolean}}
 const day=(now:number)=>new Date(now+19800000).toISOString().slice(0,10)
 export function status(x:Pick<Row,'start'|'expiry'|'redeemed'>,now=Date.now()){
  return x.redeemed?'Redeemed':x.expiry<day(now)?'Expired':x.start>day(now)?'Upcoming':x.expiry<=day(now+7*86400000)?'Expiring soon':'Active'
@@ -68,8 +69,9 @@ export async function wallet(app:FastifyInstance,origin:string,ownerOf:(q:Fastif
      type:x.type,value:x.value,minimum:x.minimum,cap:x.cap,terms:x.terms,
      mine:x.owner===owner,visibility:x.listing!.visibility,hidden:!!x.listing!.hidden
    })
+   await exchanges(api,owners,day,open,seal)
    api.post('/:id/share',async(q,r)=>{
-     const {visibility}=z.object({visibility:z.enum(['public','private']),transferable:z.literal(true)}).strict().parse(q.body)
+     const {visibility}=z.object({visibility:z.enum(['public','private','exchange']),transferable:z.literal(true)}).strict().parse(q.body)
      const where={...filter(q),...valid(),listing:{$exists:false as const},received:{$ne:true}}
      const x=await rows.findOne(where)
      if(!x)return r.code(409).send({error:'Coupon unavailable for sharing.'})
@@ -111,7 +113,7 @@ export async function wallet(app:FastifyInstance,origin:string,ownerOf:(q:Fastif
    })
    api.post('/market/:id/claim',async(q,r)=>{
      const owner=owners.get(q)!
-     const where={...live(),'listing.id':listingId(q),owner:{$ne:owner}}
+     const where={...live(),'listing.visibility':{$in:['public' as const,'private' as const]},'listing.id':listingId(q),owner:{$ne:owner}}
      const x=await rows.findOne(where)
      if(x){
        const code=seal(open(x.code,x.owner+x._id),owner+x._id)
