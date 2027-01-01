@@ -19,3 +19,9 @@ Open /account on the web app. Use the same host as APP_ORIGIN (default http://lo
 - Indian mobile sign-in uses Twilio Verify with six-digit SMS codes. Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SID. Enable provider abuse controls and spending limits before public use.
 - Session cookies use a 15-minute access JWT and rotating refresh token with an absolute 30-day session limit. Open /account to renew. Users can edit their name, revoke other sessions and sign out. The admin access probe is GET /api/v1/auth/admin. No admin account is seeded.
 - Live provider delivery, browser journeys, shared rate limits across replicas, and account deletion are outside the current automated checks.
+
+## Private wallet
+
+Set WALLET_KEY in apps/api/.env to a separate 64-character hex value generated with the randomBytes command above. Back it up securely. Losing or replacing this key makes existing codes and screenshots unreadable. Never commit keys. Open /wallet after sign-in. Coupon codes and images are encrypted with AES-256-GCM. Searchable metadata, links, terms and notes remain plaintext, so keep codes out of those fields.
+
+Expiry is inclusive through the end of the day in India. Expiring soon means today through seven days ahead. Marking redeemed records a manual timestamp, without merchant verification. Screenshots accept PNG, JPEG and WebP up to 2 MiB and 16 megapixels and are re-encoded as WebP. Reminder delivery is a separate phase.

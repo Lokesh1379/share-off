@@ -18,7 +18,8 @@
     "argon2": "^0.44.0",
     "jose": "^6",
     "zod": "^4",
-    "google-auth-library": "^10"
+    "google-auth-library": "^10",
+    "sharp": "^0.34.4"
   },
   "devDependencies": {
     "tsx": "^4"

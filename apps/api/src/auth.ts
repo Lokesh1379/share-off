@@ -1,3 +1,4 @@
+import { wallet } from './wallet.js'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
@@ -188,4 +189,5 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       return {ok:true}
     })
   },{prefix})
+  await wallet(app,p.origin,async q=>(await current(q))?.u._id)
 }

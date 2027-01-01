@@ -1,3 +1,10 @@
+import sharp from 'sharp'
+import { status } from './wallet.js'
+test('India expiry boundary',()=>{
+ const x={start:'2027-01-01',expiry:'2027-01-10'}
+ assert.equal(status(x,Date.parse('2027-01-10T18:29:59Z')),'Expiring soon')
+ assert.equal(status(x,Date.parse('2027-01-10T18:30:00Z')),'Expired')
+})
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
@@ -11,6 +18,7 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   t.after(async()=>{await app.close(); await mongoose.connection.dropDatabase(); await mongoose.disconnect()})
   const origin = 'http://localhost:3000'
   let token = ''
+  process.env.WALLET_KEY = randomUUID().replaceAll("-","").repeat(2)
   await installAuth(app,{origin,secret:randomUUID(),googleId:'test',
     mail:async(_,__,value)=>{token=value},
     sms:async(_,v)=>v===undefined || v==='123456',
@@ -46,6 +54,30 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal((await call('login',login)).statusCode,401)
   const fresh = cookies(await call('login',{...login,password:reset.password}))
   assert.equal((await call('me',undefined,fresh)).statusCode,200)
+  const other = cookies(await call('google',{credential:'mock'}))
+  const wallet = (method:'POST'|'GET'|'DELETE'|'PUT',path='',payload?:object,cookie=fresh)=>
+    app.inject({method,url:'/api/v1/coupons'+path,headers:{cookie,origin},payload})
+  const image='data:image/png;base64,'+(await sharp({create:{width:2,height:2,channels:3,background:'blue'}}).png().toBuffer()).toString('base64')
+  const data={title:'Test',brand:'Acme',category:'Food',code:'PRIVATE',start:'2020-01-01',expiry:'2099-12-31',
+    type:'percent',value:10,minimum:0,cap:0,terms:'',notes:'',url:'',image}
+  assert.equal((await wallet('GET','',undefined,'')).statusCode,401)
+  assert.equal((await wallet('POST','',{...data,value:101})).statusCode,400)
+  const saved=await wallet('POST','',data)
+  assert.equal(saved.statusCode,200,saved.body)
+  const path='/'+saved.json().id
+  assert.equal((await wallet('GET')).json().items[0].code,'PRIVATE')
+  assert.equal((await wallet('GET',path+'/image')).headers['content-type'],'image/webp')
+  assert.equal((await wallet('GET','',undefined,other)).json().total,0)
+  assert.equal((await wallet('GET',path+'/image',undefined,other)).statusCode,404)
+  assert.equal((await wallet('PUT',path,data,other)).statusCode,404)
+  assert.equal((await wallet('DELETE',path,undefined,other)).statusCode,404)
+  assert.equal((await wallet('POST',path+'/redeem',{},other)).statusCode,404)
+  assert.equal((await wallet('PUT',path,{...data,image:'',brand:'Fresh'})).statusCode,200)
+  assert.equal((await wallet('GET','?brand=Fresh')).json().found,1)
+  assert.equal((await wallet('GET',path+'/image')).statusCode,404)
+  assert.equal((await wallet('POST',path+'/redeem',{})).statusCode,200)
+  assert.equal((await wallet('GET')).json().counts.Redeemed,1)
+  assert.equal((await wallet('DELETE',path)).statusCode,200)
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
   const phone = '+919000000000'
