@@ -175,6 +175,7 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   await mongoose.connection.db!.collection<{_id:string,until:Date}>('sandboxOffers').updateOne({_id:next},{$set:{until:new Date(0)}})
   assert.equal((await call('sandbox/'+late.id+'/check',{sync:true},buyer)).json().state,'review')
   assert.equal((await history(buyer))[0].code,undefined)
+  await t.test('exchange lifecycle and concurrent acceptance',async()=>{
   const listSwap=async(cookie:string,code:string)=>{
     const created=await wallet('POST','',{...shareData,code},cookie)
     const listed=await wallet('POST','/'+created.json().id+'/share',{visibility:'exchange',transferable:true},cookie)
@@ -210,6 +211,7 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   const history=await wallet('GET','/exchanges',undefined,fresh)
   assert.doesNotMatch(history.body,/SWAP-|PERSONAL|example.com/)
   assert.equal(history.json().history.filter((x:{state:string})=>x.state==='accepted').length,1)
+  })
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
   const phone = '+919000000000'
