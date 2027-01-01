@@ -175,6 +175,43 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   await mongoose.connection.db!.collection<{_id:string,until:Date}>('sandboxOffers').updateOne({_id:next},{$set:{until:new Date(0)}})
   assert.equal((await call('sandbox/'+late.id+'/check',{sync:true},buyer)).json().state,'review')
   assert.equal((await history(buyer))[0].code,undefined)
+  await t.test('exchange lifecycle and concurrent acceptance',async()=>{
+  const listSwap=async(cookie:string,code:string)=>{
+    const created=await wallet('POST','',{...shareData,code},cookie)
+    const listed=await wallet('POST','/'+created.json().id+'/share',{visibility:'exchange',transferable:true},cookie)
+    assert.equal(listed.statusCode,200,listed.body)
+    return listed.json().id as string
+  }
+  const swap=(cookie:string,body:object)=>wallet('POST','/exchanges',body,cookie)
+  const a=await listSwap(fresh,'SWAP-A')
+  const b=await listSwap(other,'SWAP-B')
+  const c=await listSwap(third,'SWAP-C')
+  const d=await listSwap(other,'SWAP-D')
+  assert.equal((await market(a,'claim',other)).statusCode,409)
+  const offer={action:'offer',give:a,want:b}
+  const first=await swap(fresh,offer)
+  assert.equal(first.statusCode,200,first.body)
+  assert.equal((await swap(fresh,offer)).statusCode,409)
+  const id1=first.json().id
+  assert.equal((await swap(third,{action:'accept',id:id1})).statusCode,409)
+  assert.equal((await swap(fresh,{action:'cancel',id:id1})).statusCode,200)
+  const second=(await swap(fresh,offer)).json().id
+  assert.equal((await swap(other,{action:'reject',id:second})).statusCode,200)
+  const originalOffer=(await swap(fresh,offer)).json().id
+  const counter=await swap(other,{action:'counter',id:originalOffer,give:d})
+  assert.equal(counter.statusCode,200,counter.body)
+  const competing=await swap(third,{action:'offer',give:c,want:a})
+  const results=await Promise.all([counter,competing].map(x=>swap(fresh,{action:'accept',id:x.json().id})))
+  assert.deepEqual(results.map(x=>x.statusCode).sort(),[200,409])
+  const won=results[0].statusCode===200
+  const codes=async(cookie:string)=>(await wallet('GET','',undefined,cookie)).json().items.map((x:{code:string})=>x.code)
+  assert.deepEqual(await codes(fresh),[won?'SWAP-D':'SWAP-C'])
+  assert.ok((await codes(won?other:third)).includes('SWAP-A'))
+  assert.ok((await codes(won?third:other)).includes(won?'SWAP-C':'SWAP-D'))
+  const history=await wallet('GET','/exchanges',undefined,fresh)
+  assert.doesNotMatch(history.body,/SWAP-|PERSONAL|example.com/)
+  assert.equal(history.json().history.filter((x:{state:string})=>x.state==='accepted').length,1)
+  })
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
   const phone = '+919000000000'

@@ -43,11 +43,11 @@ export default function Wallet(){
    finally{setBusy(false)}
  }
  async function share(x:Coupon,visibility:string){
-   if(!confirm('I confirm this unused coupon is transferable under the merchant terms. Offer free to '+(visibility==='public'?'any marketplace member':'the first signed-in person with the link')+'? Title, brand, category, terms and discount details will be visible. Remove personal information first. When claimed, your notes, screenshot and URL will be permanently removed.'))return
+   if(!confirm('I confirm this unused coupon is transferable under the merchant terms. List for '+(visibility==='exchange'?'exchange only (both parties must agree)':visibility==='public'?'free public claiming':'the first signed-in person with the link')+'? Title, brand, category, terms and discount details will be visible. Remove personal information first. When exchanged or claimed, your notes, screenshot and URL will be permanently removed.'))return
    setBusy(true)
    try{
      await api('/'+x.id+'/share','POST',{visibility,transferable:true})
-     location.assign('/market?view=mine')
+     location.assign(visibility==='exchange'?'/exchange':'/market?view=mine')
    }catch(e){tell((e as Error).message);window.scrollTo(0,0);setBusy(false)}
  }
  async function save(e:FormEvent<HTMLFormElement>){
@@ -97,7 +97,7 @@ export default function Wallet(){
  {x.url&&<p><a href={x.url} target="_blank" rel="noopener noreferrer">Visit merchant ↗</a></p>}
  {x.hasImage&&<button onClick={()=>show(photo===x.id?'':x.id)}>Toggle screenshot</button>}
  {photo===x.id&&<img alt="Coupon screenshot" src={root+'/'+x.id+'/image?v='+revision}/>}
- {x.listing?<a href="/market?view=mine">Manage shared coupon →</a>:<div className="row">{!x.received&&['Active','Expiring soon'].includes(x.status)&&<><button disabled={busy} onClick={()=>share(x,'public')}>Offer free</button><button disabled={busy} onClick={()=>share(x,'private')}>Share by link</button></>}<button onClick={()=>{tell('');edit(x);window.scrollTo(0,0)}}>Edit</button>
+ {x.listing?<a href={x.listing.visibility==='exchange'&&x.status!=='Expired'?'/exchange':'/market?view=mine'}>Manage shared coupon →</a>:<div className="row">{!x.received&&['Active','Expiring soon'].includes(x.status)&&<><button disabled={busy} onClick={()=>share(x,'public')}>Offer free</button><button disabled={busy} onClick={()=>share(x,'private')}>Share by link</button><button disabled={busy} onClick={()=>share(x,'exchange')}>List for exchange</button></>}<button onClick={()=>{tell('');edit(x);window.scrollTo(0,0)}}>Edit</button>
  {['Active','Expiring soon'].includes(x.status)&&<button disabled={busy} onClick={()=>confirm('Mark as redeemed?')&&mutate('/'+x.id+'/redeem','POST')}>Mark redeemed</button>}
  <button disabled={busy} onClick={()=>confirm('Delete this coupon permanently?')&&mutate('/'+x.id,'DELETE')}>Delete</button></div>}
  </details></article>)}</div>

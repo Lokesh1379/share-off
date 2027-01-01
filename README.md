@@ -46,3 +46,9 @@ In /wallet open Details and actions on an active coupon. Confirm transferability
 Use /sandbox with two signed-in accounts and a dedicated development database. Set RAZORPAY_TEST_KEY_ID (rzp_test_ prefix only) and RAZORPAY_TEST_KEY_SECRET in the API environment. Set COMMISSION_BPS (1000 = 10%). Restart the API. Create a fictional ₹5–₹10,000 offer, reserve from another account, and use Razorpay test checkout. Only generated DEMO codes are involved. No wallet coupons or seller bank details are used.
 
 The reservation lasts ten minutes. Callback verification uses the stored order ID and provider payment lookup. Check payment polls the provider if the browser missed a callback. Late captures require review. No automatic webhook reconciliation, payout or refund execution. Refund review records a request and removes the simulated amount from held earnings. The dashboard covers the latest 100 matching offers. CI mocks provider responses.
+
+## Coupon exchange
+
+Use /wallet → Details and actions → List for exchange, then /exchange. Both members need an active exchange listing. The recipient can accept, reject or offer a different listed coupon. The sender can cancel. Acceptance changes both owners and re-encrypts both codes in one MongoDB transaction. The first successful swap closes competing requests. Expired or withdrawn offers cannot be accepted. Use My listings in /market to withdraw expired listings.
+
+Use MongoDB Atlas, a replica set or a sharded cluster for exchanges and integration tests. A standalone MongoDB server rejects exchange actions. No automatic merchant eligibility verification or cash top-ups. Exchange history retains the visible offer descriptions but no codes, private notes, links or screenshots.
