@@ -1,3 +1,4 @@
+import {ratings} from './community.js'
 import { exchanges } from './exchanges.js'
 import {createHmac} from 'node:crypto'
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID} from 'node:crypto'
@@ -100,7 +101,8 @@ export async function wallet(app:FastifyInstance,origin:string,ownerOf:(q:Fastif
      const where={...scope,...(brand?{brand}:{}),...(category?{category}:{}),
        ...(search?{$or:[{title:pattern},{brand:pattern},{category:pattern}]}:{})}
      const list=await rows.find(where,{projection:{photo:0,code:0,notes:0,url:0}}).sort({expiry:1,_id:1}).skip((page-1)*12).limit(13).toArray()
-     return {signedIn:!!owner,more:list.length>12,items:list.slice(0,12).map(x=>({...card(x,owner),saved:saved.includes(x.listing!.id)}))}
+     const scores=await ratings(list.map(x=>x.owner))
+     return {signedIn:!!owner,more:list.length>12,items:list.slice(0,12).map(x=>({...card(x,owner),rating:scores.get(x.owner),saved:saved.includes(x.listing!.id)}))}
    })
    api.post('/market/:id/preview',async(q,r)=>{
      const x=await rows.findOne({...live(),'listing.id':listingId(q),'listing.visibility':'private'})

@@ -1,3 +1,4 @@
+import {io as connect} from 'socket.io-client'
 import { createHmac } from 'node:crypto'
 import { scan } from './reminders.js'
 import sharp from 'sharp'
@@ -210,7 +211,45 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.ok((await codes(won?third:other)).includes(won?'SWAP-C':'SWAP-D'))
   const history=await wallet('GET','/exchanges',undefined,fresh)
   assert.doesNotMatch(history.body,/SWAP-|PERSONAL|example.com/)
-  assert.equal(history.json().history.filter((x:{state:string})=>x.state==='accepted').length,1)
+  const accepted=history.json().history.filter((x:{state:string})=>x.state==='accepted')
+  assert.equal(accepted.length,1)
+  const thread=accepted[0].id
+  const peer=won?other:third,outsider=won?third:other
+  const endpoint='inbox/'+thread
+  const read=(cookie:string)=>call('inbox?id='+thread,undefined,cookie)
+  assert.equal((await read(outsider)).statusCode,404)
+  assert.equal((await call(endpoint,{type:'send',text:'oops'},outsider)).statusCode,404)
+  const url=await app.listen({port:0,host:'127.0.0.1'})
+  const socket=connect(url,{path:'/api/v1/events',addTrailingSlash:false,transports:['polling'],
+    extraHeaders:{cookie:peer,origin},reconnection:false})
+  try{
+    await new Promise<void>((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('Socket timeout')),5000)
+      socket.once('connect_error',reject)
+      socket.once('connect',()=>{clearTimeout(timer);resolve()})
+    })
+    const event=new Promise<void>((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('No inbox notification')),5000)
+      socket.once('inbox-changed',()=>{clearTimeout(timer);resolve()})
+    })
+    assert.equal((await call(endpoint,{type:'send',text:'Thank you'},fresh)).statusCode,200)
+    await event
+  }finally{socket.close()}
+  const inbox=(await read(peer)).json()
+  assert.equal(inbox.threads.find((x:{id:string})=>x.id===thread).unread,1)
+  assert.equal(inbox.messages[0].text,'Thank you')
+  await call(endpoint,{type:'read',ids:[inbox.messages[0].id]},peer)
+  assert.equal((await read(fresh)).json().messages[0].read,true)
+  const review={type:'review',stars:5,text:'Smooth exchange'}
+  assert.equal((await call('inbox/'+id1,review,fresh)).statusCode,403)
+  assert.equal((await call(endpoint,review,fresh)).statusCode,200)
+  assert.equal((await call(endpoint,review,fresh)).statusCode,409)
+  assert.equal((await read(fresh)).json().threads.find((x:{id:string})=>x.id===thread).rating.average,5)
+  assert.equal((await call(endpoint,{type:'block'},peer)).statusCode,200)
+  assert.equal((await call(endpoint,{type:'send',text:'blocked'},fresh)).statusCode,403)
+  assert.equal((await call(endpoint,{type:'report',reason:'Test report'},peer)).statusCode,200)
+  assert.equal((await call(endpoint,{type:'unblock'},peer)).statusCode,200)
+  assert.equal((await call(endpoint,{type:'send',text:'Back'},fresh)).statusCode,200)
   })
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
