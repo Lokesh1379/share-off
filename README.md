@@ -36,3 +36,7 @@ Run one of these from the repository root after installing dependencies and prep
 - Without Redis, schedule yarn workspace @shareoff/api worker --once every minute. For production builds with environment injected, run node apps/api/dist/worker.js --once instead.
 
 The API alone does not schedule reminders. The scan catches up within the current IST day only. It ignores redeemed or removed coupons. Existing notifications remain historical records. MongoDB stores private inbox entries and 90 days of email attempt records. A unique key per owner, coupon, expiry and offset prevents repeat notices. Email failures retry up to five total attempts within the day, with a stable provider idempotency key. Accepted means the provider accepted the request, not confirmed inbox delivery.
+
+## Free sharing
+
+In /wallet open Details and actions on an active coupon. Confirm transferability before publishing. Public offers appear at /market. Private offers use an unlisted link available in My listings. Anyone signed in with the link can claim. Stop sharing invalidates that listing ID. The first eligible claimant takes ownership and receives the code. Notes, original URL and screenshot are removed permanently on transfer. Claims are single-recipient only. Shared coupons are locked until withdrawal. Reports go to listingReports for manual review. Merchant validation, paid transactions, and automated moderation are outside this phase.

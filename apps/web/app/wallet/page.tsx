@@ -2,7 +2,7 @@
 import {useState,useEffect,FormEvent} from 'react'
 import './wallet.css'
 
-type Coupon={id:string,title:string,brand:string,category:string,code:string,type:string,value:number,minimum:number,cap:number,start:string,expiry:string,terms:string,notes:string,url:string,status:string,redeemed?:string,hasImage:boolean}
+type Coupon={received?:boolean,listing?:{id:string,visibility:string},id:string,title:string,brand:string,category:string,code:string,type:string,value:number,minimum:number,cap:number,start:string,expiry:string,terms:string,notes:string,url:string,status:string,redeemed?:string,hasImage:boolean}
 type Data={items:Coupon[],brands:string[],categories:string[],total:number,found:number,counts:Record<string,number>}
 const root='/api/v1/coupons'
 const date=(s:string)=>new Date(s+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})
@@ -42,6 +42,14 @@ export default function Wallet(){
    catch(e){tell((e as Error).message)}
    finally{setBusy(false)}
  }
+ async function share(x:Coupon,visibility:string){
+   if(!confirm('I confirm this unused coupon is transferable under the merchant terms. Offer free to '+(visibility==='public'?'any marketplace member':'the first signed-in person with the link')+'? Title, brand, category, terms and discount details will be visible. Remove personal information first. When claimed, your notes, screenshot and URL will be permanently removed.'))return
+   setBusy(true)
+   try{
+     await api('/'+x.id+'/share','POST',{visibility,transferable:true})
+     location.assign('/market?view=mine')
+   }catch(e){tell((e as Error).message);window.scrollTo(0,0);setBusy(false)}
+ }
  async function save(e:FormEvent<HTMLFormElement>){
    e.preventDefault()
    const form=new FormData(e.currentTarget)
@@ -58,7 +66,7 @@ export default function Wallet(){
  }
  const page=Number(filters.page)
  return <main className="wallet">
- <header><a href="/">ShareOff</a><a href="/account">My account →</a><a href="/notifications">Reminders</a></header>
+ <header><a href="/market">Marketplace</a><a href="/">ShareOff</a><a href="/account">My account →</a><a href="/notifications">Reminders</a></header>
  <div className="row"><h1>{editing===undefined?'My wallet':editing?'Edit coupon':'Add coupon'}</h1>
  <button disabled={busy} onClick={()=>{tell('');edit(editing===undefined?null:undefined)}}>{editing===undefined?'+ Add coupon':'Cancel'}</button></div>
  <p role="status">{note}</p>
@@ -89,9 +97,9 @@ export default function Wallet(){
  {x.url&&<p><a href={x.url} target="_blank" rel="noopener noreferrer">Visit merchant ↗</a></p>}
  {x.hasImage&&<button onClick={()=>show(photo===x.id?'':x.id)}>Toggle screenshot</button>}
  {photo===x.id&&<img alt="Coupon screenshot" src={root+'/'+x.id+'/image?v='+revision}/>}
- <div className="row"><button onClick={()=>{tell('');edit(x);window.scrollTo(0,0)}}>Edit</button>
+ {x.listing?<a href="/market?view=mine">Manage shared coupon →</a>:<div className="row">{!x.received&&['Active','Expiring soon'].includes(x.status)&&<><button disabled={busy} onClick={()=>share(x,'public')}>Offer free</button><button disabled={busy} onClick={()=>share(x,'private')}>Share by link</button></>}<button onClick={()=>{tell('');edit(x);window.scrollTo(0,0)}}>Edit</button>
  {['Active','Expiring soon'].includes(x.status)&&<button disabled={busy} onClick={()=>confirm('Mark as redeemed?')&&mutate('/'+x.id+'/redeem','POST')}>Mark redeemed</button>}
- <button disabled={busy} onClick={()=>confirm('Delete this coupon permanently?')&&mutate('/'+x.id,'DELETE')}>Delete</button></div>
+ <button disabled={busy} onClick={()=>confirm('Delete this coupon permanently?')&&mutate('/'+x.id,'DELETE')}>Delete</button></div>}
  </details></article>)}</div>
  {data.found>12&&<div className="row"><button disabled={page===1} onClick={()=>change('page',String(page-1))}>Previous</button>{page}<button disabled={page*12>=data.found} onClick={()=>change('page',String(page+1))}>Next</button></div>}</>:!note&&<p>Opening wallet…</p>}
  </main>
