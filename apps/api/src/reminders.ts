@@ -41,7 +41,7 @@ export async function indexes(){
 export async function scan(now=new Date(),send:Send=sendEmail){
   const local = new Date(now.getTime()+19800000)
   const time = local.toISOString().slice(11,16)
-  const offsets = new Map([7,3,1,0].map(n=>[new Date(local.getTime()+n*86400000).toISOString().slice(0,10),n] as const))
+  const offsets = new Map(([7,3,1,0] as const).map(n=>[new Date(local.getTime()+n*86400000).toISOString().slice(0,10),n] as const))
   const cursor=coupons().find({expiry:{$in:[...offsets.keys()]},redeemed:{$exists:false}},
     {projection:{owner:1,title:1,expiry:1}})
   for await(const coupon of cursor){
