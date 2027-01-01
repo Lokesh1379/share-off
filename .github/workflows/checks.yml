@@ -1,4 +1,4 @@
-name: Foundation checks
+name: ShareOff checks
 on: [pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -6,6 +6,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    env:
+      TEST_MONGO_URI: mongodb://127.0.0.1:27017
     steps:
       - uses: actions/checkout@v4
         with:
