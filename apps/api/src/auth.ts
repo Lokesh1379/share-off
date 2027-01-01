@@ -1,3 +1,4 @@
+import { checkout } from './checkout.js'
 import { reminderRoutes,indexes } from './reminders.js'
 import { wallet } from './wallet.js'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
@@ -67,6 +68,7 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       const status = err instanceof z.ZodError ? 400 : err.statusCode || 500
       r.code(status).send({error:status===429?'Please wait before retrying.':status===400?'Check your details.':'Request failed.'})
     })
+    await checkout(api,async q=>(await current(q))?.u._id)
     await indexes()
     reminderRoutes(api,async q=>(await current(q))?.u._id)
     api.get('/providers',async()=>({email:!!p.mail,google:p.googleId,sms:!!p.sms}))

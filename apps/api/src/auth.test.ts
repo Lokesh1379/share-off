@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { scan } from './reminders.js'
 import sharp from 'sharp'
 import { status } from './wallet.js'
@@ -20,6 +21,9 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   const origin = 'http://localhost:3000'
   let token = ''
   process.env.WALLET_KEY = randomUUID().replaceAll("-","").repeat(2)
+  process.env.RAZORPAY_TEST_KEY_ID='rzp_test_fixture'
+  process.env.RAZORPAY_TEST_KEY_SECRET=randomUUID()
+  process.env.COMMISSION_BPS='1000'
   await installAuth(app,{origin,secret:randomUUID(),googleId:'test',
     mail:async(_,__,value)=>{token=value},
     sms:async(_,v)=>v===undefined || v==='123456',
@@ -134,6 +138,43 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal(gift.url,'')
   assert.equal(gift.hasImage,false)
   assert.equal((await wallet('GET')).json().total,0)
+  let amount=5050
+  const original=global.fetch
+  t.after(()=>{global.fetch=original})
+  global.fetch=async(url,init)=>{
+    const id=init?.body?'order_'+randomUUID().replaceAll('-',''):String(url).split('/').at(-2)
+    return Response.json(init?.body?{id,amount,currency:'INR'}:{items:[{id:'pay_demo',amount,amount_refunded:0,currency:'INR',order_id:id,status:'captured'}]})
+  }
+  const offer={title:'Grocery',amount}
+  const sale=(await call('sandbox',offer,fresh)).json().id
+  const reserve=(id:string,c:string)=>call('sandbox/'+id+'/reserve',{},c)
+  assert.equal((await reserve(sale,fresh)).statusCode,409)
+  const race=await Promise.all([other,third].map(c=>reserve(sale,c)))
+  assert.deepEqual(race.map(x=>x.statusCode).sort(),[200,409])
+  const i=race.findIndex(x=>x.statusCode===200)
+  const buyer=[other,third][i],order=race[i].json()
+  const check='sandbox/'+order.id+'/check'
+  const proof={razorpay_order_id:order.provider,razorpay_payment_id:'pay_demo',razorpay_signature:'0'.repeat(64)}
+  assert.equal((await call(check,proof,buyer)).statusCode,400)
+  assert.equal((await call(check,{sync:true},fresh)).statusCode,404)
+  proof.razorpay_signature=createHmac('sha256',process.env.RAZORPAY_TEST_KEY_SECRET).update(order.provider+'|pay_demo').digest('hex')
+  amount++
+  assert.equal((await call(check,proof,buyer)).json().state,'pending')
+  amount--
+  assert.equal((await call(check,proof,buyer)).json().state,'held')
+  assert.equal((await call(check,proof,buyer)).json().state,'held')
+  const history=async(c:string)=>(await call('sandbox',undefined,c)).json().orders
+  assert.match((await history(buyer))[0].code,/^DEMO-/)
+  const sales=await history(fresh)
+  assert.equal(sales.length,1)
+  assert.equal(sales[0].net,4545)
+  assert.equal(sales[0].code,undefined)
+  assert.equal((await call('sandbox/'+order.id+'/refund',{},buyer)).json().state,'refund_requested')
+  const next=(await call('sandbox',offer,fresh)).json().id
+  const late=(await reserve(next,buyer)).json()
+  await mongoose.connection.db!.collection<{_id:string,until:Date}>('sandboxOffers').updateOne({_id:next},{$set:{until:new Date(0)}})
+  assert.equal((await call('sandbox/'+late.id+'/check',{sync:true},buyer)).json().state,'review')
+  assert.equal((await history(buyer))[0].code,undefined)
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
   const phone = '+919000000000'
