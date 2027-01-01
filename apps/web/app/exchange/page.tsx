@@ -67,7 +67,7 @@ export default function Exchange(){
  {!trades.length&&<p>No exchanges here yet.</p>}
  <div className="cards">{trades.map(t=><article key={t.id}>
  <small>{t.outgoing?'Sent':'Received'} · {t.state} · {new Date(t.created).toLocaleDateString('en-IN')}</small>
- <h3>You give</h3><Details x={t.outgoing?t.give:t.want}/>
+ <p><a href={'/messages?id='+t.id}>Messages</a></p><h3>You give</h3><Details x={t.outgoing?t.give:t.want}/>
  <h3>You receive</h3><Details x={t.outgoing?t.want:t.give}/>
  {t.state==='pending'&&(t.outgoing?<button disabled={busy} onClick={()=>update({action:'cancel',id:t.id})}>Cancel request</button>:<>
  <div className="row"><button disabled={busy} onClick={()=>confirm('Complete this permanent exchange and close competing offers?')&&update({action:'accept',id:t.id})}>Accept swap</button>

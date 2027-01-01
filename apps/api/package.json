@@ -21,7 +21,10 @@
     "zod": "^4",
     "google-auth-library": "^10",
     "sharp": "^0.34.4",
-    "bullmq": "^5.58.0"
+    "bullmq": "^5.58.0",
+    "socket.io-client": "^4.8.1",
+    "socket.io": "^4.8.1",
+    "cookie": "^1.0.2"
   },
   "devDependencies": {
     "tsx": "^4"
