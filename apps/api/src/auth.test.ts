@@ -1,3 +1,4 @@
+import { scan } from './reminders.js'
 import sharp from 'sharp'
 import { status } from './wallet.js'
 test('India expiry boundary',()=>{
@@ -23,7 +24,7 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
     mail:async(_,__,value)=>{token=value},
     sms:async(_,v)=>v===undefined || v==='123456',
     google:async()=>({sub:'123',email:'google@example.com',name:'Test'})})
-  const call = (path:string,payload?:Record<string,string>,cookie='',source=origin) =>
+  const call = (path:string,payload?:object,cookie='',source=origin) =>
     app.inject({url:'/api/v1/auth/'+path,method:payload?'POST':'GET',headers:{origin:source,cookie},payload})
   const login = {email:'test@example.com',password:randomUUID()}
   assert.equal((await call('register',{...login,name:'Sam'})).statusCode,200)
@@ -75,7 +76,32 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal((await wallet('PUT',path,{...data,image:'',brand:'Fresh'})).statusCode,200)
   assert.equal((await wallet('GET','?brand=Fresh')).json().found,1)
   assert.equal((await wallet('GET',path+'/image')).statusCode,404)
+  const settings={days:[7,3,1,0],time:'09:00',email:true,inbox:true}
+  const pref='notifications/preferences'
+  assert.equal((await call(pref,{...settings,time:'28:00'},fresh)).statusCode,400)
+  assert.equal((await call(pref,settings,fresh)).statusCode,200)
+  const notices=async(cookie=fresh)=>(await call('notifications',undefined,cookie)).json()
+  const sent:string[]=[]
+  const send=async(to:string,n:number,expiry:string,key:string)=>{sent.push(key)}
+  await scan(new Date('2099-12-24T03:29:00Z'),send)
+  assert.equal((await notices()).unread,0)
+  const now=new Date('2099-12-24T03:30:00Z')
+  await Promise.all([scan(now,send),scan(now,send)])
+  assert.equal(sent.length,1)
+  const notice=(await notices()).items[0]
+  assert.equal((await notices(other)).unread,0)
+  await call('notifications/read',{id:notice._id},other)
+  assert.equal((await notices()).unread,1)
+  await call('notifications/read',{id:notice._id},fresh)
+  assert.equal((await notices()).unread,0)
+  await scan(new Date('2099-12-28T03:30:00Z'),async()=>{throw Error('offline')})
+  await scan(new Date('2099-12-28T03:36:00Z'),send)
+  await scan(new Date('2099-12-30T03:30:00Z'),send)
+  assert.equal(new Set(sent).size,3)
+  assert.equal((await notices()).items.length,3)
   assert.equal((await wallet('POST',path+'/redeem',{})).statusCode,200)
+  await scan(new Date('2099-12-31T03:30:00Z'),send)
+  assert.equal(sent.length,3)
   assert.equal((await wallet('GET')).json().counts.Redeemed,1)
   assert.equal((await wallet('DELETE',path)).statusCode,200)
   await call('logout',{},fresh)

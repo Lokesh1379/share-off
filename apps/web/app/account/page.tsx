@@ -62,7 +62,7 @@ export default function Account() {
     id?.initialize({client_id:providers.google,callback:({credential})=>void submit('google',{credential})})
     id?.renderButton(googleButton.current,{theme:'outline'})
   },[loaded,providers.google,user,mode])
-  return <main><header><a href="/">← ShareOff</a></header><div className="panel">
+  return <main><header><a href="/">← ShareOff</a><a href="/notifications">Reminders</a></header><div className="panel">
     <small>MY ACCOUNT</small>
     <h1>{user?'Your profile':labels[mode]}</h1>
     {user ? <>

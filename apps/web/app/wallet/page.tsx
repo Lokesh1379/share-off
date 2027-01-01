@@ -58,7 +58,7 @@ export default function Wallet(){
  }
  const page=Number(filters.page)
  return <main className="wallet">
- <header><a href="/">ShareOff</a><a href="/account">My account →</a></header>
+ <header><a href="/">ShareOff</a><a href="/account">My account →</a><a href="/notifications">Reminders</a></header>
  <div className="row"><h1>{editing===undefined?'My wallet':editing?'Edit coupon':'Add coupon'}</h1>
  <button disabled={busy} onClick={()=>{tell('');edit(editing===undefined?null:undefined)}}>{editing===undefined?'+ Add coupon':'Cancel'}</button></div>
  <p role="status">{note}</p>

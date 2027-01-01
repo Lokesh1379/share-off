@@ -7,7 +7,8 @@
     "dev": "node --env-file=.env --watch --import tsx src/server.ts",
     "build": "tsc",
     "test": "tsx --test src/*.test.ts",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "worker": "node --env-file=.env --import tsx src/worker.ts"
   },
   "dependencies": {
     "fastify": "^5",
@@ -19,7 +20,8 @@
     "jose": "^6",
     "zod": "^4",
     "google-auth-library": "^10",
-    "sharp": "^0.34.4"
+    "sharp": "^0.34.4",
+    "bullmq": "^5.58.0"
   },
   "devDependencies": {
     "tsx": "^4"

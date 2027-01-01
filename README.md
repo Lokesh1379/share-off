@@ -25,3 +25,14 @@ Open /account on the web app. Use the same host as APP_ORIGIN (default http://lo
 Set WALLET_KEY in apps/api/.env to a separate 64-character hex value generated with the randomBytes command above. Back it up securely. Losing or replacing this key makes existing codes and screenshots unreadable. Never commit keys. Open /wallet after sign-in. Coupon codes and images are encrypted with AES-256-GCM. Searchable metadata, links, terms and notes remain plaintext, so keep codes out of those fields.
 
 Expiry is inclusive through the end of the day in India. Expiring soon means today through seven days ahead. Marking redeemed records a manual timestamp, without merchant verification. Screenshots accept PNG, JPEG and WebP up to 2 MiB and 16 megapixels and are re-encoded as WebP. Reminder delivery is a separate phase.
+
+## Expiry reminders
+
+Visit /notifications for the latest 50 notices. Defaults are inbox only at 09:00 Asia/Kolkata, 7, 3, 1 and 0 days before expiry. Email is opt-in and needs a verified email, APP_ORIGIN, EMAIL_FROM and RESEND_API_KEY on both API and worker. Email excludes coupon titles and codes.
+
+Run one of these from the repository root after installing dependencies and preparing apps/api/.env:
+
+- With Redis available at REDIS_URL, run yarn workspace @shareoff/api worker as a separate long-running process. BullMQ schedules a scan every minute.
+- Without Redis, schedule yarn workspace @shareoff/api worker --once every minute. For production builds with environment injected, run node apps/api/dist/worker.js --once instead.
+
+The API alone does not schedule reminders. The scan catches up within the current IST day only. It ignores redeemed or removed coupons. Existing notifications remain historical records. MongoDB stores private inbox entries and 90 days of email attempt records. A unique key per owner, coupon, expiry and offset prevents repeat notices. Email failures retry up to five total attempts within the day, with a stable provider idempotency key. Accepted means the provider accepted the request, not confirmed inbox delivery.

@@ -1,3 +1,4 @@
+import { reminderRoutes,indexes } from './reminders.js'
 import { wallet } from './wallet.js'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import cookie from '@fastify/cookie'
@@ -66,6 +67,8 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       const status = err instanceof z.ZodError ? 400 : err.statusCode || 500
       r.code(status).send({error:status===429?'Please wait before retrying.':status===400?'Check your details.':'Request failed.'})
     })
+    await indexes()
+    reminderRoutes(api,async q=>(await current(q))?.u._id)
     api.get('/providers',async()=>({email:!!p.mail,google:p.googleId,sms:!!p.sms}))
     const limit = {config:{rateLimit:{max:5,timeWindow:'1 minute'}}}
     const accepted = {message:'If eligible, check your email for a link.'}
