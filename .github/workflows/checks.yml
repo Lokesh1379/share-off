@@ -7,6 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
       mongo:
         image: mongo:8
         ports:
@@ -24,3 +28,8 @@ jobs:
       - run: yarn install --non-interactive
       - run: yarn test
       - run: yarn build
+      - name: Check compiled reminder worker
+        working-directory: apps/api
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/shareoff_worker_test
+        run: node worker-smoke.mjs

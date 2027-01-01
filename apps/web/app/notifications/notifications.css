@@ -1,0 +1,10 @@
+.notifications{padding-bottom:50px}.notifications h1{font-size:clamp(38px,6vw,64px)}
+.notifications .columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:32px;align-items:start}
+.notifications .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.notifications button{border:0;border-radius:10px;color:white;background:#103c31;padding:12px 16px;cursor:pointer;font-weight:650}
+.notifications button:disabled{opacity:.5}.notifications .notice,.notifications form{border-radius:18px;background:white;padding:22px;overflow-wrap:anywhere}
+.notifications .notice{margin-top:16px}.notifications .notice[data-read=false]{border-left:5px solid #268452;background:#e2f6d6}
+.notifications h2{font-size:26px;margin:0 0 22px}.notifications h3{margin:10px 0}
+.notifications fieldset{border:0;padding:0;margin:0;min-width:0}.notifications label{display:block;margin:14px 0}
+.notifications input{accent-color:#103c31;margin-right:10px;padding:6px}.notifications p{font-size:15px}
+@media(max-width:760px){.notifications .columns{grid-template-columns:1fr}.notifications form{grid-row:1}}
