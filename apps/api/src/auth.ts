@@ -76,7 +76,8 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
         verify:digest(raw),until:new Date(Date.now()+1200000)}
       try { await users.insertOne(user) } catch (e:any) {
         if (e.code!==11000) throw e
-        const replaced = await users.replaceOne({email:b.email,verified:false,until:{$lt:new Date()}},{...user,_id:(await users.findOne({email:b.email}))!._id})
+        const { _id, ...replacement } = user
+        const replaced = await users.replaceOne({email:b.email,verified:false,until:{$lt:new Date()}},replacement)
         if (!replaced.modifiedCount) return accepted
       }
       try { await p.mail(b.email,'verify',raw) } catch {
