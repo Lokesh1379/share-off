@@ -40,3 +40,9 @@ The API alone does not schedule reminders. The scan catches up within the curren
 ## Free sharing
 
 In /wallet open Details and actions on an active coupon. Confirm transferability before publishing. Public offers appear at /market. Private offers use an unlisted link available in My listings. Anyone signed in with the link can claim. Stop sharing invalidates that listing ID. The first eligible claimant takes ownership and receives the code. Notes, original URL and screenshot are removed permanently on transfer. Claims are single-recipient only. Shared coupons are locked until withdrawal. Reports go to listingReports for manual review. Merchant validation, paid transactions, and automated moderation are outside this phase.
+
+## Test checkout
+
+Use /sandbox with two signed-in accounts and a dedicated development database. Set RAZORPAY_TEST_KEY_ID (rzp_test_ prefix only) and RAZORPAY_TEST_KEY_SECRET in the API environment. Set COMMISSION_BPS (1000 = 10%). Restart the API. Create a fictional ₹5–₹10,000 offer, reserve from another account, and use Razorpay test checkout. Only generated DEMO codes are involved. No wallet coupons or seller bank details are used.
+
+The reservation lasts ten minutes. Callback verification uses the stored order ID and provider payment lookup. Check payment polls the provider if the browser missed a callback. Late captures require review. No automatic webhook reconciliation, payout or refund execution. Refund review records a request and removes the simulated amount from held earnings. The dashboard covers the latest 100 matching offers. CI mocks provider responses.
