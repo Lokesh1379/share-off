@@ -232,8 +232,8 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
       const timer=setTimeout(()=>reject(Error('No inbox notification')),5000)
       socket.once('inbox-changed',()=>{clearTimeout(timer);resolve()})
     })
-    assert.equal((await call(endpoint,{type:'send',text:'Thank you'},fresh)).statusCode,200)
-    await event
+    const [sentMessage]=await Promise.all([call(endpoint,{type:'send',text:'Thank you'},fresh),event])
+    assert.equal(sentMessage.statusCode,200)
   }finally{socket.close()}
   const inbox=(await read(peer)).json()
   assert.equal(inbox.threads.find((x:{id:string})=>x.id===thread).unread,1)

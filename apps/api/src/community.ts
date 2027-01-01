@@ -64,7 +64,7 @@ export async function community(api:FastifyInstance,origin:string,
        eligible:false,created:a.created})))
    ]
  }
- api.get('/inbox',async(q,r)=>{
+ api.get('/inbox',{config:{rateLimit:{max:180,timeWindow:'1 minute'}}},async(q,r)=>{
    const uid=await user(q)
    if(!uid)return r.code(401).send({error:'Sign in required'})
    const {id}=z.object({id:z.uuid().optional()}).parse(q.query)
@@ -90,7 +90,7 @@ export async function community(api:FastifyInstance,origin:string,
    return {threads,blocked,mine,feedback:feedback.map(x=>({mine:x.author===uid,stars:x.stars,text:x.text})),
      messages:rows.reverse().map(x=>({id:x._id,mine:x.author===uid,text:x.text,created:x.created,read:x.read}))}
  })
- api.post('/inbox/:id',async(q,r)=>{
+ api.post('/inbox/:id',{config:{rateLimit:{max:90,timeWindow:'1 minute'}}},async(q,r)=>{
    const author=await user(q)
    if(!author)return r.code(401).send({error:'Sign in required'})
    const thread=z.uuid().parse((q.params as {id:string}).id)
