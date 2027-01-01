@@ -1,0 +1,101 @@
+'use client'
+import { useState, useEffect, useRef } from 'react'
+import Script from 'next/script'
+
+type User = {name:string,email?:string,phone?:string}
+type Session = {id:string,current:boolean,created:string}
+type Google = {accounts:{id:{initialize:(config:{client_id:string,callback:(data:{credential:string})=>void})=>void,
+  renderButton:(el:HTMLElement,config:{theme:string})=>void}}}
+const labels = {login:'Sign in',register:'Create account',forgot:'Send reset link',reset:'Reset password',
+  verify:'Verify email',sms:'Send SMS code',otp:'Verify code'}
+type Mode = keyof typeof labels
+async function request(path:string,data?:Record<string,string>) {
+  const response = await fetch('/api/v1/auth/'+path,data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {cache:'no-store'})
+  const result = await response.json().catch(()=>({}))
+  if (!response.ok) throw new Error(result.error || 'Account service unavailable.')
+  return result
+}
+export default function Account() {
+  const [mode,setMode] = useState<Mode>('login')
+  const [user,setUser] = useState<User|null>(null)
+  const [sessions,setSessions] = useState<Session[]>([])
+  const [providers,setProviders] = useState<{google?:string,sms?:boolean,email?:boolean}>({})
+  const [note,setNote] = useState('')
+  const [busy,setBusy] = useState(false)
+  const [loaded,setLoaded] = useState(false)
+  const googleButton = useRef<HTMLDivElement>(null)
+  const token = useRef('')
+  const started = useRef(false)
+  const [phone,setPhone] = useState('+91')
+  function change(next:Mode) {setNote('');setMode(next)}
+  async function signedIn(u:User) {
+    setUser(u)
+    setSessions(await request('sessions'))
+  }
+  useEffect(()=>{
+    if (started.current) return
+    started.current = true
+    const params = new URLSearchParams(location.hash.slice(1))
+    const action = params.has('verify')?'verify':params.has('reset')?'reset':null
+    if (action) {
+      token.current=params.get(action) || ''
+      history.replaceState(null,'',location.pathname)
+      setMode(action)
+    }
+    request('providers').then(setProviders).catch(()=>setNote('Cannot connect to ShareOff.'))
+    if (!action) request('me').catch(()=>request('refresh',{})).then(signedIn).catch(()=>{})
+  },[])
+  async function submit(path:string,data:Record<string,string>) {
+    setBusy(true);setNote('')
+    try {
+      const result = await request(path,data)
+      if (path==='logout') {setUser(null);setSessions([]);change('login')}
+      else if (path==='revoke') setSessions(await request('sessions'))
+      else if (result.message) {setMode(path==='sms'?'otp':'login');setNote(result.message)}
+      else await signedIn(result)
+    } catch (e) {setNote(e instanceof Error?e.message:'Please retry.')}
+    finally {setBusy(false)}
+  }
+  useEffect(()=>{
+    if (!loaded || !providers.google || !googleButton.current || user || mode!=='login') return
+    const id = (window as Window & {google?:Google}).google?.accounts.id
+    id?.initialize({client_id:providers.google,callback:({credential})=>void submit('google',{credential})})
+    id?.renderButton(googleButton.current,{theme:'outline'})
+  },[loaded,providers.google,user,mode])
+  return <main><header><a href="/">← ShareOff</a></header><div className="panel">
+    <small>MY ACCOUNT</small>
+    <h1>{user?'Your profile':labels[mode]}</h1>
+    {user ? <>
+      <p>{user.email || user.phone}</p>
+      <form onSubmit={e=>{e.preventDefault();void submit('profile',{name:String(new FormData(e.currentTarget).get('name'))})}}>
+        <label>Display name<input required maxLength={64} name="name" defaultValue={user.name}/></label>
+        <button disabled={busy}>Save name</button>
+      </form>
+      <h3>Active sessions</h3>
+      {sessions.map(s=><p key={s.id}>{new Date(s.created).toLocaleString()} {s.current?' · This device':
+        <button disabled={busy} onClick={()=>submit('revoke',{id:s.id})}>Revoke</button>}</p>)}
+      <button disabled={busy} onClick={()=>submit('logout',{})}>Sign out</button>
+    </> : <>
+      <form key={mode} onSubmit={e=>{
+        e.preventDefault()
+        const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>
+        if (mode==='verify'||mode==='reset') data.token=token.current
+        void submit(mode,data)
+      }}>
+        {mode==='register' && <label>Display name<input name="name" autoComplete="name" required maxLength={64}/></label>}
+        {['register','login','forgot'].includes(mode) && <label>Email<input type="email" name="email" autoComplete="email" required/></label>}
+        {['login','register','verify','reset'].includes(mode) && <label>{mode==='verify'?'Confirm the password you registered with':mode==='reset'?'New password':'Password'}<input type="password" name="password" required minLength={12} maxLength={128} placeholder="At least 12 characters" autoComplete={mode==='login'||mode==='verify'?'current-password':'new-password'}/></label>}
+        {(mode==='sms'||mode==='otp') && <label>Indian mobile number<input type="tel" name="phone" required value={phone} onChange={e=>setPhone(e.target.value)} readOnly={mode==='otp'}/></label>}
+        {mode==='otp' && <label>SMS code<input name="otp" inputMode="numeric" autoComplete="one-time-code" required maxLength={6}/></label>}
+        <button disabled={busy}>{busy?'Please wait…':labels[mode]}</button>
+      </form>
+      {mode==='login'?<div className="links">
+        {providers.email && <><button onClick={()=>change('register')}>Create account</button><button onClick={()=>change('forgot')}>Forgot password?</button></>}
+        {providers.sms && <button onClick={()=>change('sms')}>Use mobile number</button>}
+        {providers.google && <><Script src="https://accounts.google.com/gsi/client" onReady={()=>setLoaded(true)}/><div ref={googleButton}/></>}
+        {providers.email===false && <p>Email registration and recovery are currently unavailable.</p>}
+      </div>:<button className="back" onClick={()=>change('login')}>Back to sign in</button>}
+    </>}
+    <p role="status">{note}</p>
+  </div></main>
+}
