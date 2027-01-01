@@ -104,6 +104,36 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal(sent.length,3)
   assert.equal((await wallet('GET')).json().counts.Redeemed,1)
   assert.equal((await wallet('DELETE',path)).statusCode,200)
+  const third=cookies(await call('otp',{phone:'+919111111111',otp:'123456'}))
+  const shareData={...data,notes:'PERSONAL',url:'https://example.com/secret'}
+  const coupon='/'+(await wallet('POST','',shareData)).json().id
+  const share=(visibility:string)=>wallet('POST',coupon+'/share',{visibility,transferable:true})
+  const privateId=(await share('private')).json().id
+  const market=(id:string,action:string,cookie:string,body:object={})=>wallet('POST','/market/'+id+'/'+action,body,cookie)
+  assert.equal((await wallet('GET','/market',undefined,'')).json().items.length,0)
+  assert.equal((await market(privateId,'preview',other)).statusCode,200)
+  assert.equal((await market(privateId,'withdraw',other)).statusCode,404)
+  assert.equal((await market(privateId,'withdraw',fresh)).statusCode,200)
+  assert.equal((await market(privateId,'claim',other)).statusCode,409)
+  const id=(await share('public')).json().id
+  assert.equal((await wallet('PUT',coupon,data)).statusCode,404)
+  assert.equal((await wallet('POST',coupon+'/redeem',{})).statusCode,404)
+  const publicFeed=await wallet('GET','/market?search=Acme',undefined,'')
+  assert.equal(publicFeed.json().items[0].id,id)
+  assert.doesNotMatch(publicFeed.body,/PRIVATE|PERSONAL|example.com|photo|owner/)
+  assert.equal((await market(id,'save',other,{save:true})).statusCode,200)
+  assert.equal((await wallet('GET','/market?view=saved',undefined,other)).json().items.length,1)
+  assert.equal((await market(id,'report',other,{reason:'Suspicious terms'})).statusCode,200)
+  assert.equal((await market(id,'claim',fresh)).statusCode,409)
+  const claims=await Promise.all([other,third].map(c=>market(id,'claim',c)))
+  assert.deepEqual(claims.map(x=>x.statusCode).sort(),[200,409])
+  const winner=[other,third][claims.findIndex(x=>x.statusCode===200)]
+  const gift=(await wallet('GET','',undefined,winner)).json().items[0]
+  assert.equal(gift.code,'PRIVATE')
+  assert.equal(gift.notes,'')
+  assert.equal(gift.url,'')
+  assert.equal(gift.hasImage,false)
+  assert.equal((await wallet('GET')).json().total,0)
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
   const phone = '+919000000000'
