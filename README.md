@@ -68,3 +68,11 @@ Admins use /cases for the latest 100 cases and 50 audit entries. Priority is cap
 ## Platform console
 
 Open /console for merchant applications and promotion submission. Existing admins use the same page for moderation, publishing, complimentary premium grants, and manually reported conversions. No default admin credentials are created. Use a trusted verified account provisioned through database administration. Review HTTPS destinations before publishing. /deals displays approved active offers and records aggregate outbound clicks. Premium users can follow brands. No paid subscription collection or partner API reconciliation is enabled. The console currently displays up to 100 entries per list and 50 audit events. Public deals are capped at 200.
+
+## Deployment checklist
+
+1. Use separate production and test databases. Set NODE_ENV=production for the API, APP_ORIGIN to the exact HTTPS web origin, and MONGODB_URI to a replica set or sharded cluster. Set HOST=0.0.0.0 only when the container needs an external listener behind controlled ingress. Keep the default loopback listener otherwise.
+2. Store AUTH_SECRET and WALLET_KEY separately in your secret manager. Back up the wallet key with restricted access. Test database restoration and coupon decryption in an isolated environment before launch. Do not replace an existing wallet key without a migration.
+3. Configure a registration provider and remove Razorpay test credentials. Startup checks validate configuration and MongoDB topology. They do not verify provider delivery or merchant approval.
+4. Build with API_ORIGIN pointing to the internal API. Run the compiled API and Next server, plus the Redis reminder worker or scheduled scan documented above. Verify /api/v1/ready through the web origin and test reminder delivery with a controlled mailbox.
+5. Check sign-in, sign-out, wallet isolation, console permissions and checkout isolation on staging. Keep live payments disabled. Monitor HTTP errors, worker failures and delivery retries. For rollback, restore the previous compatible web, API and worker releases together. Never reset the database as part of an application rollback.
