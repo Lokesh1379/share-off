@@ -1,3 +1,4 @@
+import {deliver} from './push.js'
 import mongoose from 'mongoose'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
@@ -57,6 +58,7 @@ export async function scan(now=new Date(),send:Send=sendEmail){
     if(settings.inbox){
       await inbox().updateOne({_id},{$setOnInsert:{owner,expiry,title,days,created:now,read:false}},{upsert:true})
     }
+    if(settings.inbox)await deliver(owner,_id).catch(()=>console.error('Push dispatch failed'))
     if(!settings.email || !user.email)continue
     await deliveries().updateOne({_id},{$setOnInsert:{owner,created:now,state:'queued',attempts:0,next:now}},{upsert:true})
     const claim=await deliveries().findOneAndUpdate({_id,state:{$in:['queued','retry','sending']},next:{$lte:now},attempts:{$lt:5}},

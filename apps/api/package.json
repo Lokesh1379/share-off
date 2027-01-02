@@ -24,10 +24,12 @@
     "bullmq": "^5.58.0",
     "socket.io-client": "^4.8.1",
     "socket.io": "^4.8.1",
-    "cookie": "^1.0.2"
+    "cookie": "^1.0.2",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "tsx": "^4",
-    "playwright-core": "^1.55.0"
+    "playwright-core": "^1.55.0",
+    "@types/web-push": "^3.6.4"
   }
 }

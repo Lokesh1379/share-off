@@ -118,6 +118,20 @@ try{
  await page.getByRole('button',{name:'Sign in',exact:true}).waitFor()
  const denied=await page.request.get(base+'/api/v1/coupons')
  assert.equal(denied.status(),401)
+ const manifest=await (await page.request.get(base+'/manifest.webmanifest')).json()
+ assert.equal(manifest.display,'standalone')
+ for(const icon of manifest.icons){
+   const result=await page.request.get(base+icon.src)
+   assert.equal(result.headers()['content-type'],'image/png')
+ }
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready})
+ await page.reload()
+ await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
+ assert.deepEqual(await page.evaluate(async()=>{const c=await caches.open('shareoff-offline-v1');return (await c.keys()).map(x=>new URL(x.url).pathname)}),['/offline.html'])
+ await page.context().setOffline(true)
+ await page.goto(base+'/wallet')
+ await page.getByText('You’re offline').waitFor()
+ await page.context().setOffline(false)
  console.log('Desktop admin access, wallet isolation and sign-out passed')
  console.log('Mobile viewport login, wallet persistence, deal discovery and merchant access passed')
 }finally{

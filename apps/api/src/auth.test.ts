@@ -1,3 +1,4 @@
+import {deliver} from './push.js'
 import {io as connect} from 'socket.io-client'
 import { createHmac } from 'node:crypto'
 import { scan } from './reminders.js'
@@ -284,7 +285,22 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal((await manage(outsider,{action:'grant',id:company})).statusCode,200)
   assert.equal((await call('favorite',{brand:'Example',save:true},fresh)).statusCode,200)
   })
+  process.env.VAPID_PUBLIC_KEY='public-test'
+  process.env.VAPID_PRIVATE_KEY='private-test'
+  process.env.VAPID_SUBJECT='mailto:fixture@example.org'
+  const subscription={endpoint:'https://fcm.googleapis.com/test',keys:{auth:'a'.repeat(22),p256dh:'b'.repeat(87)}}
+  assert.equal((await call('push',{...subscription,endpoint:'https://example.org/test'},fresh)).statusCode,400)
+  assert.equal((await call('push',subscription,fresh)).statusCode,200)
+  assert.equal((await call('push',undefined,other)).json().enabled,false)
+  const uid=(await mongoose.connection.db!.collection('pushSubscriptions').findOne({}))!.owner
+  let deliveries=0
+  const simulate:typeof import('web-push').sendNotification=async()=>{deliveries++;return {statusCode:201,headers:{},body:''}}
+  await deliver(uid,'one',simulate)
+  await deliver(uid,'one',simulate)
+  assert.equal(deliveries,1)
   await call('logout',{},fresh)
+  await deliver(uid,'two',simulate)
+  assert.equal(deliveries,1)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)
   const phone = '+919000000000'
   assert.equal((await call('sms',{phone})).statusCode,200)
