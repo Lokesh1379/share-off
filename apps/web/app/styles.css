@@ -7,3 +7,5 @@ header{display:flex;justify-content:space-between;align-items:center}header a{fo
 .panel button{background:#103c31;color:white;font-size:15px;cursor:pointer}.panel form button{width:100%}
 .panel button:disabled{opacity:.6}.panel .links button,.panel .back{color:#103c31;background:none;border:0;text-decoration:underline;padding-left:0}
 .panel p{font-size:15px;overflow-wrap:anywhere}.links{margin-top:10px}
+
+header{flex-wrap:wrap;gap:14px}header a{padding:6px 0}
