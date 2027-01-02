@@ -1,4 +1,5 @@
 'use client'
+import {useLanguage} from '../language'
 import {MemberHeader} from '../MemberHeader'
 import {useState,useEffect,FormEvent} from 'react'
 import './wallet.css'
@@ -23,6 +24,7 @@ async function api(path:string,method='GET',body?:object){
 const states=['Active','Expiring soon','Upcoming','Redeemed','Expired']
 const initial={search:'',brand:'',category:'',state:'',sort:'asc',page:'1'}
 export default function Wallet(){
+ const {t}=useLanguage()
  const [filters,setFilters]=useState(initial)
  const [data,setData]=useState<Data>()
  const [editing,edit]=useState<Coupon|null|undefined>()
@@ -67,40 +69,40 @@ export default function Wallet(){
  }
  const page=Number(filters.page)
  return <main className="member wallet"><MemberHeader active="wallet"/>
- <div className="row banner"><div><small>PERSONAL WALLET</small><h1>{editing===undefined?'My wallet':editing?'Edit coupon':'Add coupon'}</h1>{editing===undefined&&data&&<a href="/notifications">{data.total} saved · {data.counts['Expiring soon']||0} expiring soon · Manage reminders →</a>}</div>
- <button disabled={busy} onClick={()=>{tell('');edit(editing===undefined?null:undefined)}}>{editing===undefined?'+ Add coupon':'Cancel'}</button></div>
+ <div className="row banner"><div><small>{t('PERSONAL WALLET')}</small><h1>{t(editing===undefined?'My wallet':editing?'Edit coupon':'Add coupon')}</h1>{editing===undefined&&data&&<a href="/notifications">{data.total} saved · {data.counts['Expiring soon']||0} expiring soon · Manage reminders →</a>}</div>
+ <button disabled={busy} onClick={()=>{tell('');edit(editing===undefined?null:undefined)}}>{editing===undefined?'+ '+t('Add coupon'):t('Cancel')}</button></div>
  <p role="status">{note}</p>
  {editing!==undefined?<form onSubmit={save}>
- {(['title','brand','category','code'] as const).map(k=><label key={k}>{k[0].toUpperCase()+k.slice(1)}<input required name={k} maxLength={k==='code'?256:k==='title'?100:k==='brand'?80:50} defaultValue={editing?.[k]}/></label>)}
- <label>Discount type<select name="type" defaultValue={editing?.type}><option value="percent">Percentage</option><option value="fixed">Amount (₹)</option></select></label>
+ {(['title','brand','category','code'] as const).map(k=><label key={k}>{t(k[0].toUpperCase()+k.slice(1))}<input required name={k} maxLength={k==='code'?256:k==='title'?100:k==='brand'?80:50} defaultValue={editing?.[k]}/></label>)}
+ <label>{t('Discount type')}<select name="type" defaultValue={editing?.type}><option value="percent">{t('Percentage')}</option><option value="fixed">{t('Amount (₹)')}</option></select></label>
  {(['value','minimum','cap'] as const).map(k=><label key={k}>{k==='value'?'Discount value':k==='minimum'?'Minimum spend (₹)':'Maximum discount (₹, 0 for none)'}<input type="number" name={k} required step="0.01" min={k==='value'?0.01:0} defaultValue={editing?.[k]??(k==='value'?'':0)}/></label>)}
  {(['start','expiry'] as const).map(k=><label key={k}>{k} date (IST)<input required type="date" name={k} defaultValue={editing?.[k]}/></label>)}
- <label>Merchant link (HTTPS)<input name="url" type="url" pattern="https://.*" defaultValue={editing?.url}/></label>
- <label>Screenshot · up to 2 MiB<input type="file" name="image" accept="image/png,image/jpeg,image/webp"/></label>
+ <label>{t('Merchant link (HTTPS)')}<input name="url" type="url" pattern="https://.*" defaultValue={editing?.url}/></label>
+ <label>{t('Screenshot · up to 2 MiB')}<input type="file" name="image" accept="image/png,image/jpeg,image/webp"/></label>
  {editing?.hasImage&&<label><input type="checkbox" name="remove"/> Remove screenshot</label>}
- {(['terms','notes'] as const).map(k=><label key={k}>{k[0].toUpperCase()+k.slice(1)}<textarea name={k} defaultValue={editing?.[k]}/></label>)}
- <button disabled={busy}>Save coupon</button></form>:data?<><div className="row tabs">
- {['',...states].map(s=><button key={s} aria-pressed={filters.state===s} onClick={()=>change('state',s)}>{s||'All'} · {s?data.counts[s]||0:data.total}</button>)}</div>
- <div className="row tools"><input aria-label="Search coupons" placeholder="Search your wallet" maxLength={100} value={filters.search} onChange={e=>change('search',e.target.value)}/>
+ {(['terms','notes'] as const).map(k=><label key={k}>{t(k[0].toUpperCase()+k.slice(1))}<textarea name={k} defaultValue={editing?.[k]}/></label>)}
+ <button disabled={busy}>{t('Save coupon')}</button></form>:data?<><div className="row tabs">
+ {['',...states].map(s=><button key={s} aria-pressed={filters.state===s} onClick={()=>change('state',s)}>{t(s||'All')} · {s?data.counts[s]||0:data.total}</button>)}</div>
+ <div className="row tools"><input aria-label="Search coupons" placeholder={t('Search your wallet')} maxLength={100} value={filters.search} onChange={e=>change('search',e.target.value)}/>
  {(['brand','category'] as const).map(k=><select key={k} aria-label={k} value={filters[k]} onChange={e=>change(k,e.target.value)}><option value="">Any {k}</option>{data[k==='brand'?'brands':'categories'].map(v=><option key={v}>{v}</option>)}</select>)}
- <select aria-label="Sort by expiry" value={filters.sort} onChange={e=>change('sort',e.target.value)}><option value="asc">Earliest expiry</option><option value="desc">Latest expiry</option></select>
+ <select aria-label="Sort by expiry" value={filters.sort} onChange={e=>change('sort',e.target.value)}><option value="asc">{t('Earliest expiry')}</option><option value="desc">{t('Latest expiry')}</option></select>
  <button onClick={()=>setList(!list)}>{list?'Grid':'List'} view</button></div>
  {!data.items.length&&<p>{data.total?'No matching coupons.':'Your wallet is empty. Add your first coupon above.'}</p>}
  <div className={list?'stack':'cards'}>{data.items.map(x=><article key={x.id}>
  <small>{x.brand} · {x.category}</small><h2>{x.type==='fixed'?'₹':''}{x.value}{x.type==='percent'?'%':''} off</h2>
- <strong>{x.title}</strong><p>{x.status} · {date(x.expiry)}</p>
- <div className="row"><code>{x.code}</code><button onClick={async()=>{try{await navigator.clipboard.writeText(x.code);tell('Code copied.')}catch{tell('Select the code to copy it manually.')}}}>Copy</button></div>
- <details><summary>Details and actions</summary>
+ <strong>{x.title}</strong><p>{t(x.status)} · {date(x.expiry)}</p>
+ <div className="row"><code>{x.code}</code><button onClick={async()=>{try{await navigator.clipboard.writeText(x.code);tell('Code copied.')}catch{tell('Select the code to copy it manually.')}}}>{t('Copy')}</button></div>
+ <details><summary>{t('Details and actions')}</summary>
  <p>Valid from {date(x.start)} · Minimum ₹{x.minimum}{x.cap?' · Up to ₹'+x.cap:''}</p>
  {x.redeemed&&<p>Redeemed {new Date(x.redeemed).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}
  <p>{x.terms}</p><p>{x.notes}</p>
- {x.url&&<p><a href={x.url} target="_blank" rel="noopener noreferrer">Visit merchant ↗</a></p>}
- {x.hasImage&&<button onClick={()=>show(photo===x.id?'':x.id)}>Toggle screenshot</button>}
+ {x.url&&<p><a href={x.url} target="_blank" rel="noopener noreferrer">{t('Visit merchant ↗')}</a></p>}
+ {x.hasImage&&<button onClick={()=>show(photo===x.id?'':x.id)}>{t('Toggle screenshot')}</button>}
  {photo===x.id&&<img alt="Coupon screenshot" src={root+'/'+x.id+'/image?v='+revision}/>}
- {x.listing?<a href={x.listing.visibility==='exchange'&&x.status!=='Expired'?'/exchange':'/market?view=mine'}>Manage shared coupon →</a>:<div className="row">{!x.received&&['Active','Expiring soon'].includes(x.status)&&<><button disabled={busy} onClick={()=>share(x,'public')}>Offer free</button><button disabled={busy} onClick={()=>share(x,'private')}>Share by link</button><button disabled={busy} onClick={()=>share(x,'exchange')}>List for exchange</button></>}<button onClick={()=>{tell('');edit(x);window.scrollTo(0,0)}}>Edit</button>
- {['Active','Expiring soon'].includes(x.status)&&<button disabled={busy} onClick={()=>confirm('Mark as redeemed?')&&mutate('/'+x.id+'/redeem','POST')}>Mark redeemed</button>}
- <button disabled={busy} onClick={()=>confirm('Delete this coupon permanently?')&&mutate('/'+x.id,'DELETE')}>Delete</button></div>}
+ {x.listing?<a href={x.listing.visibility==='exchange'&&x.status!=='Expired'?'/exchange':'/market?view=mine'}>{t('Manage shared coupon →')}</a>:<div className="row">{!x.received&&['Active','Expiring soon'].includes(x.status)&&<><button disabled={busy} onClick={()=>share(x,'public')}>{t('Offer free')}</button><button disabled={busy} onClick={()=>share(x,'private')}>{t('Share by link')}</button><button disabled={busy} onClick={()=>share(x,'exchange')}>{t('List for exchange')}</button></>}<button onClick={()=>{tell('');edit(x);window.scrollTo(0,0)}}>{t('Edit')}</button>
+ {['Active','Expiring soon'].includes(x.status)&&<button disabled={busy} onClick={()=>confirm('Mark as redeemed?')&&mutate('/'+x.id+'/redeem','POST')}>{t('Mark redeemed')}</button>}
+ <button disabled={busy} onClick={()=>confirm('Delete this coupon permanently?')&&mutate('/'+x.id,'DELETE')}>{t('Delete')}</button></div>}
  </details></article>)}</div>
- {data.found>12&&<div className="row"><button disabled={page===1} onClick={()=>change('page',String(page-1))}>Previous</button>{page}<button disabled={page*12>=data.found} onClick={()=>change('page',String(page+1))}>Next</button></div>}</>:!note&&<p>Opening wallet…</p>}
+ {data.found>12&&<div className="row"><button disabled={page===1} onClick={()=>change('page',String(page-1))}>{t('Previous')}</button>{page}<button disabled={page*12>=data.found} onClick={()=>change('page',String(page+1))}>{t('Next')}</button></div>}</>:!note&&<p>Opening wallet…</p>}
  </main>
 }

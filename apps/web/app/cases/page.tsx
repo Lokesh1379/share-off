@@ -1,4 +1,5 @@
 'use client'
+import {useLanguage} from '../language'
 import {MemberHeader} from '../MemberHeader'
 import '../workspace.css'
 import {useState,useEffect,useRef} from 'react'
@@ -18,6 +19,7 @@ async function request(path='',body?:object){
  return result
 }
 export default function Cases(){
+ const {t}=useLanguage()
  const [filter,choose]=useState('all')
  const [board,set]=useState<{items:Item[],audit:Log[]}>()
  const [thread,select]=useState('')
@@ -35,7 +37,7 @@ export default function Cases(){
  }
  useEffect(()=>{if(!started.current){started.current=true;select(new URLSearchParams(location.search).get('thread')||'');void update()}},[])
  return <main className="member workspace wallet"><MemberHeader active="cases"/>
- <div className="banner"><small>RESOLUTION CENTRE</small><h1>Disputes</h1>
+ <div className="banner"><small>{t('RESOLUTION CENTRE')}</small><h1>{t('Disputes')}</h1>
  <p>Open a case from a completed exchange conversation or sandbox purchase. Sandbox decisions move no money.</p><div className="jump"><a href="/messages">Conversations →</a><a href="/sandbox">Test orders →</a></div></div>
  <p role="status">{message}</p>
  {board&&thread&&!board.items.some(x=>x.thread===thread)&&<form onSubmit={async e=>{
@@ -50,15 +52,15 @@ export default function Cases(){
    reader.onerror=()=>tell('Unable to open image.')
    reader.readAsDataURL(file)
  }}>
- <label>What went wrong?<textarea name="reason" required minLength={5} maxLength={1000}/></label>
+ <label>{t('What went wrong?')}<textarea name="reason" required minLength={5} maxLength={1000}/></label>
  <label>Optional screenshot (2 MiB). Remove codes and sensitive details first.<input name="file" type="file" accept="image/png,image/jpeg,image/webp"/></label>
- <button disabled={busy}>Submit for review</button></form>}
- <div className="row tabs">{['all','open','upheld','dismissed'].map(state=><button key={state} aria-pressed={filter===state} onClick={()=>choose(state)}>{state} · {board?.items.filter(x=>state==='all'||x.state===state).length||0}</button>)}<button disabled={busy} onClick={()=>update()}>Refresh cases</button></div>
+ <button disabled={busy}>{t('Submit for review')}</button></form>}
+ <div className="row tabs">{['all','open','upheld','dismissed'].map(state=><button key={state} aria-pressed={filter===state} onClick={()=>choose(state)}>{state} · {board?.items.filter(x=>state==='all'||x.state===state).length||0}</button>)}<button disabled={busy} onClick={()=>update()}>{t('Refresh cases')}</button></div>
  {board&&filter!=='all'&&!board.items.some(x=>x.state===filter)&&<p>No {filter} cases.</p>}
  {board&&!board.items.length&&<p>No cases yet.</p>}
  <div className="stack">{board?.items.filter(x=>filter==='all'||x.state===filter).map(x=><article key={x.id}>
  <strong>{x.kind} · {x.state}</strong><p>Case {x.id}</p><p>{x.reason}</p>
- {x.hasImage&&<a target="_blank" rel="noreferrer" href={'/api/v1/auth/cases/'+x.id+'/image'}>View private evidence</a>}
+ {x.hasImage&&<a target="_blank" rel="noreferrer" href={'/api/v1/auth/cases/'+x.id+'/image'}>{t('View private evidence')}</a>}
  {x.decision&&<p>Decision · {x.decision}</p>}
  {x.review&&<>
  <p>Review priority {x.score}/100 · {x.reporters} distinct reporters in 30 days · {x.upheld} upheld cases</p>
