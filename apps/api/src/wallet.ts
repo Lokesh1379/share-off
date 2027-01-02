@@ -120,7 +120,7 @@ export async function wallet(app:FastifyInstance,origin:string,ownerOf:(q:Fastif
      const owner=owners.get(q)!
      const where={...live(),'listing.visibility':{$in:['public' as const,'private' as const]},'listing.id':listingId(q),owner:{$ne:owner}}
      const x=await rows.findOne(where)
-     if(x){
+     if(x && !await db.collection<{_id:string,restricted:boolean}>('users').findOne({_id:x.owner,restricted:true})){
        const code=seal(open(x.code,x.owner+x._id),owner+x._id)
        const result=await rows.updateOne({...where,_id:x._id,code:x.code},{
          $set:{owner,code,received:true,notes:'',url:'',created:new Date().toISOString()},

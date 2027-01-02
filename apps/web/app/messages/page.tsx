@@ -78,7 +78,7 @@ export default function Messages(){
  }}><strong>{t.name} {t.unread>0?' · '+t.unread+' new':''}</strong><br/>{t.title}<br/><small>{t.kind}</small></button>)}</aside>
  <div className="chat" key={id}>{!thread?<p>Select a conversation to see messages.</p>:<>
  <strong>{thread.name}</strong> · {thread.rating?thread.rating.average+' ★ ('+thread.rating.count+' exchange reviews)':'No exchange reviews'}
- <p>{thread.title}</p>
+ <p>{thread.title}</p><a href={'/cases?thread='+id}>Disputes and evidence</a>
  <div className="actions">
  <button disabled={busy} onClick={()=>act(box.mine?'unblock':'block')}>{box.mine?'Unblock':'Block messages'}</button>
  <button disabled={busy} onClick={()=>{const reason=prompt('Describe what happened (3–500 characters)');if(reason)void act('report',{reason})}}>Report member</button>

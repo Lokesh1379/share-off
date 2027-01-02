@@ -49,7 +49,7 @@ export default function Sandbox(){
  const sales=data?.orders?.filter(o=>o.selling&&o.state==='held')||[]
  return <main className="wallet">
    <header><a href="/market">← Free marketplace</a><a href="/account">Account</a></header>
-   <h1>Test checkout</h1>
+   <h1>Test checkout</h1><a href="/cases">Review my disputes</a>
    <p>Sandbox only. Use Razorpay test details. All codes are fictional. No money moves and no payouts are available.</p>
    <p role="status">{message}</p>
    <button disabled={busy} onClick={refresh}>Refresh orders</button>
@@ -75,7 +75,7 @@ export default function Sandbox(){
      <p>Simulated seller earnings on hold · {money(sales.reduce((sum,o)=>sum+o.net,0))} across displayed sales</p>
      <div className="cards">{data.orders.map(o=><article key={o.id}>
        <small>{o.selling?'Sale':'Purchase'} · {o.state.replaceAll('_',' ')}</small>
-       <p><a href={'/messages?id='+o.id}>Messages</a></p><h3>{o.title} · {money(o.amount)}</h3>
+       <p><a href={'/messages?id='+o.id}>Messages</a></p>{!o.selling&&['held','review','refund_requested'].includes(o.state)&&<p><a href={'/cases?thread='+o.id}>Open refund case</a></p>}<h3>{o.title} · {money(o.amount)}</h3>
        <p>{new Date(o.created).toLocaleString('en-IN')}</p>
        {o.selling&&<p>Fee {money(o.fee)} · Net {money(o.net)}</p>}
        {o.code&&<code>{o.code}</code>}

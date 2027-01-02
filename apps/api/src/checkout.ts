@@ -55,6 +55,9 @@ export async function checkout(api:FastifyInstance,ownerOf:(q:FastifyRequest)=>P
    const buyer=await ownerOf(q)
    if(!buyer||!enabled)return r.code(403).send({error:'Sandbox unavailable'})
    const _id=uuid(q),id=randomUUID(),until=new Date(Date.now()+600000)
+   const seller=(await offers.findOne({_id},{projection:{seller:1}}))?.seller
+   if(!seller||await mongoose.connection.db!.collection<{_id:string,restricted:boolean}>('users').findOne({_id:seller,restricted:true}))
+     return r.code(409).send({error:'Offer unavailable.'})
    const x=await offers.findOneAndUpdate({_id,seller:{$ne:buyer},...unlocked()},
      {$set:{lock:id,until},$push:{attempts:{id,buyer,until,created:new Date(),state:'starting'}}})
    if(!x)return r.code(409).send({error:'Offer unavailable or already reserved.'})
