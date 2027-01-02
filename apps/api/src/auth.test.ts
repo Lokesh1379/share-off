@@ -35,6 +35,16 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   const login = {email:'test@example.com',password:randomUUID()}
   assert.equal((await call('register',{...login,name:'Sam'})).statusCode,200)
   assert.ok(token)
+  const firstVerification = token
+  const retry = await call('resend',login)
+  assert.equal(retry.statusCode,200)
+  assert.equal(token,firstVerification)
+  await mongoose.connection.db!.collection('users').updateOne({email:login.email},{$set:{retryAt:new Date(0)}})
+  assert.deepEqual((await call('resend',{...login,password:randomUUID()})).json(),retry.json())
+  assert.equal(token,firstVerification)
+  assert.deepEqual((await call('resend',login)).json(),retry.json())
+  assert.notEqual(token,firstVerification)
+  assert.equal((await call('verify',{token:firstVerification,password:login.password})).statusCode,401)
   assert.equal((await call('login',login)).statusCode,401)
   const verified = await call('verify',{token,password:login.password})
   assert.equal(verified.statusCode,200)
