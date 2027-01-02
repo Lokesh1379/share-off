@@ -6,8 +6,8 @@ import {buildApp} from './src/app.ts'
 import {installAuth} from './src/auth.ts'
 
 const {MONGODB_URI:uri,WALLET_KEY:key,DEMO_PASSWORD:password,NODE_ENV}=process.env
-if(NODE_ENV==='production'||!/^mongodb:\/\/(127\.0\.0\.1|localhost):27017\/shareoff_demo(?:\?replicaSet=rs0)?$/.test(uri||''))
- throw Error('Use a local replica set at mongodb://127.0.0.1:27017/shareoff_demo in development only')
+if(NODE_ENV==='production'||!/^mongodb:\/\/(127\.0\.0\.1|localhost):2701[78]\/shareoff_demo(?:\?replicaSet=rs0)?$/.test(uri||''))
+ throw Error('Use a local replica set on port 27017 or 27018 with database shareoff_demo in development only')
 if(!/^[a-f0-9]{64}$/i.test(key||'')||!password||password.length<16||password.length>128||password===key)
  throw Error('Set a 64-hex WALLET_KEY and separate 16–128 character DEMO_PASSWORD')
 const origin='http://localhost:3000'
