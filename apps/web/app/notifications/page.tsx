@@ -1,4 +1,5 @@
 'use client'
+import Push from './Push'
 import {useLanguage} from '../language'
 import {MemberHeader} from '../MemberHeader'
 import '../workspace.css'
@@ -74,7 +75,7 @@ export default function Notifications(){
         {!data.emailAvailable&&<p>Email requires a verified address and a configured email service.</p>}
         {(!settings.days.length||(!settings.email&&!settings.inbox))&&<p>These settings pause reminders.</p>}
         <button>{translate('Save preferences')}</button>
-        </fieldset>
+        </fieldset><Push/>
       </form>
     </div>}
   </main>

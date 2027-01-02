@@ -1,3 +1,4 @@
+import {pushRoutes} from './push.js'
 import {platform} from './platform.js'
 import {disputes} from './disputes.js'
 import { community } from './community.js'
@@ -71,6 +72,7 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       const status = err instanceof z.ZodError ? 400 : err.statusCode || 500
       r.code(status).send({error:status===429?'Please wait before retrying.':status===400?'Check your details.':'Request failed.'})
     })
+    await pushRoutes(api,current)
     await platform(api,async q=>(await current(q))?.u)
     await disputes(api,async q=>(await current(q))?.u)
     await community(api,p.origin,async q=>(await current(q))?.u._id)
