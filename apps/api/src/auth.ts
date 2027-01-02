@@ -25,7 +25,7 @@ const code = z.string().regex(/^[a-f0-9]{64}$/)
 const prefix = '/api/v1/auth'
 const lifetime = 30 * 86400
 type User = { restricted?:boolean, _id:string, name:string, email?:string, phone?:string, google?:string, role:string,
-  password?:string, verified:boolean, version:number, verify?:string, reset?:string, until?:Date }
+  password?:string, verified:boolean, version:number, verify?:string, retryAt?:Date, reset?:string, until?:Date }
 type Session = { _id:string, uid:string, version:number, refresh:string, expires:Date, created:Date }
 const profile = (u:User) => ({id:u._id,name:u.name,email:u.email,phone:u.phone,role:u.role})
 
@@ -91,7 +91,7 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       if (!p.mail) return unavailable(r)
       const raw = token()
       const user:User = {_id:token(),email:b.email,name:b.name,password:await hash(b.password),role:'user',verified:false,version:0,
-        verify:digest(raw),until:new Date(Date.now()+1200000)}
+        verify:digest(raw),retryAt:new Date(Date.now()+60000),until:new Date(Date.now()+1200000)}
       try { await users.insertOne(user) } catch (e:any) {
         if (e.code!==11000) throw e
         const { _id, ...replacement } = user
@@ -104,12 +104,32 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       }
       return accepted
     })
-    api.post('/verify',async(q,r)=>{
+    api.post('/resend',limit,async(q,r)=>{
+      const b = z.object({email,password}).strict().parse(q.body)
+      if (!p.mail) return unavailable(r)
+      const now = new Date()
+      const pending = await users.findOne({email:b.email,verified:false,until:{$gt:now}})
+      if (!pending?.password || !pending.verify || !await verify(pending.password,b.password)) return accepted
+      const raw = token()
+      const next = digest(raw)
+      const result = await users.updateOne({
+        _id:pending._id,verified:false,verify:pending.verify,until:{$gt:now},
+        $or:[{retryAt:{$exists:false}},{retryAt:{$lte:now}}]
+      },{$set:{verify:next,retryAt:new Date(Date.now()+60000),until:new Date(Date.now()+1200000)}})
+      if (!result.modifiedCount) return accepted
+      try { await p.mail(b.email,'verify',raw) } catch {
+        await users.updateOne({_id:pending._id,verified:false,verify:next},
+          {$set:{verify:pending.verify,until:pending.until}})
+        return unavailable(r)
+      }
+      return accepted
+    })
+    api.post('/verify',limit,async(q,r)=>{
       const b = z.object({token:code,password}).parse(q.body)
       const pending = await users.findOne({verify:digest(b.token),verified:false})
       if (!pending?.password || !await verify(pending.password,b.password)) return denied(r)
       const u = await users.findOneAndUpdate({verify:digest(b.token),until:{$gt:new Date()}},
-        {$set:{verified:true},$unset:{verify:'',until:''}},{returnDocument:'after'})
+        {$set:{verified:true},$unset:{verify:'',retryAt:'',until:''}},{returnDocument:'after'})
       return u ? issue(r,u) : denied(r)
     })
     api.post('/login',limit,async(q,r)=>{
