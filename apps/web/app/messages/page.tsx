@@ -1,4 +1,6 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
+import '../workspace.css'
 import {useState,useEffect,useRef} from 'react'
 import {io} from 'socket.io-client'
 import './messages.css'
@@ -21,6 +23,7 @@ async function request(path:string,body?:object){
  return data
 }
 export default function Messages(){
+ const [query,search]=useState('')
  const [id,select]=useState('')
  const [box,set]=useState<Inbox>({threads:[]})
  const [notice,tell]=useState('')
@@ -65,14 +68,15 @@ export default function Messages(){
    }catch(e){tell((e as Error).message)}
    finally{wait(false)}
  }
- return <main className="messages">
- <header><a href="/">ShareOff</a><a href="/market">Marketplace</a><a href="/exchange">Exchange</a></header>
- <h1>Messages</h1>
- <p>{box.threads.reduce((n,t)=>n+t.unread,0)} unread · {online?'Connected':'Checking periodically'}</p>
+ const threads=box.threads.filter(t=>[t.title,t.name,t.kind].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+ return <main className="member workspace messages"><MemberHeader active="messages"/>
+ <div className="banner"><small>CONVERSATIONS</small><h1>Messages</h1>
+ <p>{box.threads.reduce((n,t)=>n+t.unread,0)} unread · {online?'Connected':'Checking periodically'}</p></div>
  <p role="status">{notice}</p>
  <div className="inbox">
- <aside>{!box.threads.length&&<p>Your exchanges and test orders will appear here.</p>}
- {box.threads.map(t=><button disabled={busy} key={t.id} aria-pressed={id===t.id} onClick={()=>{
+ <aside><input className="lookup" type="search" aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>search(e.target.value)}/>
+ {box.threads.length>0&&!threads.length&&<p>No matching conversations.</p>}{!box.threads.length&&<p>Your exchanges and test orders will appear here.</p>}
+ {threads.map(t=><button disabled={busy} key={t.id} aria-pressed={id===t.id} onClick={()=>{
    if(t.id===id)return
    history.replaceState(null,'','/messages?id='+t.id);select(t.id);write('');tell('');set({threads:box.threads})
  }}><strong>{t.name} {t.unread>0?' · '+t.unread+' new':''}</strong><br/>{t.title}<br/><small>{t.kind}</small></button>)}</aside>
