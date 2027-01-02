@@ -1,3 +1,4 @@
+import {disputes} from './disputes.js'
 import { community } from './community.js'
 import { checkout } from './checkout.js'
 import { reminderRoutes,indexes } from './reminders.js'
@@ -21,7 +22,7 @@ const phone = z.string().regex(/^\+91[6-9]\d{9}$/)
 const code = z.string().regex(/^[a-f0-9]{64}$/)
 const prefix = '/api/v1/auth'
 const lifetime = 30 * 86400
-type User = { _id:string, name:string, email?:string, phone?:string, google?:string, role:string,
+type User = { restricted?:boolean, _id:string, name:string, email?:string, phone?:string, google?:string, role:string,
   password?:string, verified:boolean, version:number, verify?:string, reset?:string, until?:Date }
 type Session = { _id:string, uid:string, version:number, refresh:string, expires:Date, created:Date }
 const profile = (u:User) => ({id:u._id,name:u.name,email:u.email,phone:u.phone,role:u.role})
@@ -69,8 +70,13 @@ export async function installAuth(app:FastifyInstance, p:ReturnType<typeof provi
       const status = err instanceof z.ZodError ? 400 : err.statusCode || 500
       r.code(status).send({error:status===429?'Please wait before retrying.':status===400?'Check your details.':'Request failed.'})
     })
+    await disputes(api,async q=>(await current(q))?.u)
     await community(api,p.origin,async q=>(await current(q))?.u._id)
-    await checkout(api,async q=>(await current(q))?.u._id)
+    await checkout(api,async q=>{
+      const u=(await current(q))?.u
+      if(u?.restricted && q.method==='POST' && !q.url.endsWith('/check') && !q.url.endsWith('/refund'))return undefined
+      return u?._id
+    })
     await indexes()
     reminderRoutes(api,async q=>(await current(q))?.u._id)
     api.get('/providers',async()=>({email:!!p.mail,google:p.googleId,sms:!!p.sms}))

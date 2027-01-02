@@ -53,7 +53,7 @@ export async function exchanges(api:FastifyInstance,owners:WeakMap<FastifyReques
        }
        const get=async(id:string)=>{
          const x=await rows.findOne({...valid(),'listing.id':id},{session})
-         if(!x)throw new Conflict()
+         if(!x||await db.collection<{_id:string,restricted:boolean}>('users').findOne({_id:x.owner,restricted:true},{session}))throw new Conflict()
          return x
        }
        if(input.action==='accept'){

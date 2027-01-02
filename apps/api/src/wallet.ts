@@ -56,6 +56,9 @@ export async function wallet(app:FastifyInstance,origin:string,ownerOf:(q:Fastif
      if(!owner && q.method==='GET' && q.routeOptions.url==='/api/v1/coupons/market')return
      if(!owner)return r.code(401).send({error:'Sign in to open your wallet.'})
      if(key.length!==32)return r.code(503).send({error:'Wallet encryption key is not configured.'})
+     if(q.method==='POST' && /\/(share|claim|exchanges)$/.test((q.routeOptions.url||'')) &&
+       await db.collection<{_id:string,restricted:boolean}>('users').findOne({_id:owner,restricted:true}))
+       return r.code(403).send({error:'Trading restricted. Contact support.'})
      owners.set(q,owner)
    })
    api.setErrorHandler((e:Error & {statusCode?:number},q,r)=>{
@@ -117,7 +120,7 @@ export async function wallet(app:FastifyInstance,origin:string,ownerOf:(q:Fastif
      const owner=owners.get(q)!
      const where={...live(),'listing.visibility':{$in:['public' as const,'private' as const]},'listing.id':listingId(q),owner:{$ne:owner}}
      const x=await rows.findOne(where)
-     if(x){
+     if(x && !await db.collection<{_id:string,restricted:boolean}>('users').findOne({_id:x.owner,restricted:true})){
        const code=seal(open(x.code,x.owner+x._id),owner+x._id)
        const result=await rows.updateOne({...where,_id:x._id,code:x.code},{
          $set:{owner,code,received:true,notes:'',url:'',created:new Date().toISOString()},
