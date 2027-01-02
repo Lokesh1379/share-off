@@ -1,4 +1,5 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
 import { useState, useEffect, useRef } from 'react'
 import Script from 'next/script'
 
@@ -62,7 +63,7 @@ export default function Account() {
     id?.initialize({client_id:providers.google,callback:({credential})=>void submit('google',{credential})})
     id?.renderButton(googleButton.current,{theme:'outline'})
   },[loaded,providers.google,user,mode])
-  return <main><header><a href="/">← ShareOff</a><a href="/notifications">Reminders</a></header><div className="panel">
+  return <main className="member account"><MemberHeader active="account"/><div className="accountGrid"><aside className="banner"><small>SHAREOFF</small><h2>{user?'Your shortcuts':'One wallet for all your offers.'}</h2><p>{user?'Jump back into your wallet or check your latest requests.':'Save codes, set expiry reminders and trade eligible coupons with other members.'}</p><a href="/deals">Discover deals ↗</a><a href="/market">Browse free coupons ↗</a>{user&&<a href="/exchange">Check exchanges ↗</a>}</aside><div className="panel">
     <small>MY ACCOUNT</small>
     <h1>{user?'Your profile':labels[mode]}</h1>
     {user ? <>
@@ -97,5 +98,5 @@ export default function Account() {
       </div>:<button className="back" onClick={()=>change('login')}>Back to sign in</button>}
     </>}
     <p role="status">{note}</p>
-  </div></main>
+  </div></div></main>
 }

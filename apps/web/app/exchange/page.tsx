@@ -1,4 +1,5 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
 import {useEffect,useRef,useState} from 'react'
 import '../wallet/wallet.css'
 type Card={id:string,title:string,brand:string,category:string,type:string,value:number,minimum:number,cap:number,expiry:string,terms:string,mine?:boolean}
@@ -51,12 +52,11 @@ export default function Exchange(){
      {options.map(x=><option key={x.id} value={x.id}>{label(x)} · {x.expiry}</option>)}
    </select></div>
  }
- return <main className="wallet">
- <header><a href="/market">← Marketplace</a><a href="/wallet">My wallet</a></header>
- <h1>Coupon exchange</h1>
+ return <main className="member wallet"><MemberHeader active="exchange"/>
+ <div className="banner"><small>MEMBER EXCHANGES</small><h1>Coupon exchange</h1>
  <p>List a transferable coupon from your wallet. A swap is free and final. Only the code and offer details transfer. Private notes, screenshots and links are removed.</p>
- <p>Members confirm eligibility. Check the terms before agreeing. ShareOff cannot verify redemption with merchants.</p>
- <div className="row tabs">{['Explore','My listings','Requests','History'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>tab(m)}>{m}</button>)}<button disabled={busy} onClick={()=>update()}>Refresh</button></div>
+ <p>Members confirm eligibility. Check the terms before agreeing. ShareOff cannot verify redemption with merchants.</p></div>
+ <div className="row tabs">{['Explore','My listings','Requests','History'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>tab(m)}>{m}{m==='Requests'&&board?' · '+board.history.filter(t=>t.state==='pending'&&!t.outgoing).length:''}</button>)}<button disabled={busy} onClick={()=>update()}>Refresh</button></div>
  <p role="status">{note}</p>
  {board&&(mode==='Explore'||mode==='My listings'?<>
  {!offers.length&&<p>No active listings here. <a href="/wallet">List a coupon</a></p>}
