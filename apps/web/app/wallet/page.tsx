@@ -1,4 +1,5 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
 import {useState,useEffect,FormEvent} from 'react'
 import './wallet.css'
 
@@ -65,20 +66,19 @@ export default function Wallet(){
    await mutate(editing?'/'+editing.id:'',editing?'PUT':'POST',{...Object.fromEntries(form),image,value:Number(form.get('value')),minimum:Number(form.get('minimum')),cap:Number(form.get('cap'))})
  }
  const page=Number(filters.page)
- return <main className="wallet">
- <header><a href="/market">Marketplace</a><a href="/">ShareOff</a><a href="/account">My account →</a><a href="/notifications">Reminders</a></header>
- <div className="row"><h1>{editing===undefined?'My wallet':editing?'Edit coupon':'Add coupon'}</h1>
+ return <main className="member wallet"><MemberHeader active="wallet"/>
+ <div className="row banner"><div><small>PERSONAL WALLET</small><h1>{editing===undefined?'My wallet':editing?'Edit coupon':'Add coupon'}</h1>{editing===undefined&&data&&<a href="/notifications">{data.total} saved · {data.counts['Expiring soon']||0} expiring soon · Manage reminders →</a>}</div>
  <button disabled={busy} onClick={()=>{tell('');edit(editing===undefined?null:undefined)}}>{editing===undefined?'+ Add coupon':'Cancel'}</button></div>
  <p role="status">{note}</p>
  {editing!==undefined?<form onSubmit={save}>
- {(['title','brand','category','code'] as const).map(k=><label key={k}>{k}<input required name={k} maxLength={k==='code'?256:k==='title'?100:k==='brand'?80:50} defaultValue={editing?.[k]}/></label>)}
+ {(['title','brand','category','code'] as const).map(k=><label key={k}>{k[0].toUpperCase()+k.slice(1)}<input required name={k} maxLength={k==='code'?256:k==='title'?100:k==='brand'?80:50} defaultValue={editing?.[k]}/></label>)}
  <label>Discount type<select name="type" defaultValue={editing?.type}><option value="percent">Percentage</option><option value="fixed">Amount (₹)</option></select></label>
  {(['value','minimum','cap'] as const).map(k=><label key={k}>{k==='value'?'Discount value':k==='minimum'?'Minimum spend (₹)':'Maximum discount (₹, 0 for none)'}<input type="number" name={k} required step="0.01" min={k==='value'?0.01:0} defaultValue={editing?.[k]??(k==='value'?'':0)}/></label>)}
  {(['start','expiry'] as const).map(k=><label key={k}>{k} date (IST)<input required type="date" name={k} defaultValue={editing?.[k]}/></label>)}
  <label>Merchant link (HTTPS)<input name="url" type="url" pattern="https://.*" defaultValue={editing?.url}/></label>
  <label>Screenshot · up to 2 MiB<input type="file" name="image" accept="image/png,image/jpeg,image/webp"/></label>
  {editing?.hasImage&&<label><input type="checkbox" name="remove"/> Remove screenshot</label>}
- {(['terms','notes'] as const).map(k=><label key={k}>{k}<textarea name={k} defaultValue={editing?.[k]}/></label>)}
+ {(['terms','notes'] as const).map(k=><label key={k}>{k[0].toUpperCase()+k.slice(1)}<textarea name={k} defaultValue={editing?.[k]}/></label>)}
  <button disabled={busy}>Save coupon</button></form>:data?<><div className="row tabs">
  {['',...states].map(s=><button key={s} aria-pressed={filters.state===s} onClick={()=>change('state',s)}>{s||'All'} · {s?data.counts[s]||0:data.total}</button>)}</div>
  <div className="row tools"><input aria-label="Search coupons" placeholder="Search your wallet" maxLength={100} value={filters.search} onChange={e=>change('search',e.target.value)}/>

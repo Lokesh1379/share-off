@@ -1,4 +1,5 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
 import {useEffect,useState} from 'react'
 import '../wallet/wallet.css'
 type Card={rating?:{average:number,count:number},id:string,title:string,category:string,brand:string,type:string,value:number,minimum:number,cap:number,
@@ -54,11 +55,10 @@ export default function Market(){
    }catch(e){tell((e as Error).message)}
    finally{wait(false);window.scrollTo(0,0)}
  }
- return <main className="wallet">
- <header><a href="/">ShareOff</a><a href="/wallet">My wallet</a><a href="/account">Sign in / Account</a></header>
- <h1>Free coupons</h1>
- <p>Shared by members. Check the terms before claiming. ShareOff cannot confirm whether a code still works.</p>
- <nav className="row"><a href="/messages">Messages</a><a href="/exchange">Exchange coupons</a><a href="/sandbox">Test checkout</a><a href="/market">Explore</a><a href="/market?view=saved">Wishlist</a><a href="/market?view=mine">My listings</a></nav>
+ return <main className="member wallet"><MemberHeader active="market"/>
+ <div className="banner"><small>COMMUNITY MARKETPLACE</small><h1>Free coupons</h1>
+ <p>Shared by members. Check the terms before claiming. ShareOff cannot confirm whether a code still works.</p></div>
+ <nav className="row filters"><a href="/market">Explore</a><a href="/market?view=saved">Wishlist</a><a href="/market?view=mine">My listings</a><a href="/sandbox">Test checkout ↗</a></nav>
  <div className="row tools"><input aria-label="Search" placeholder="Search brand, title or category" maxLength={80} value={search} onChange={e=>{query(e.target.value);go(1)}}/>
  <input aria-label="Category" placeholder="Exact category" maxLength={50} value={category} onChange={e=>{filter(e.target.value);go(1)}}/></div>
  <p role="status">{message}</p>
