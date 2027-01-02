@@ -66,7 +66,7 @@ export default function Account() {
     <small>MY ACCOUNT</small>
     <h1>{user?'Your profile':labels[mode]}</h1>
     {user ? <>
-      <a href="/wallet">Open my wallet →</a><p>{user.email || user.phone}</p>
+      <p><a href="/console">Merchant and admin console</a> · <a href="/cases">Disputes</a></p><a href="/wallet">Open my wallet →</a><p>{user.email || user.phone}</p>
       <form onSubmit={e=>{e.preventDefault();void submit('profile',{name:String(new FormData(e.currentTarget).get('name'))})}}>
         <label>Display name<input required maxLength={64} name="name" defaultValue={user.name}/></label>
         <button disabled={busy}>Save name</button>

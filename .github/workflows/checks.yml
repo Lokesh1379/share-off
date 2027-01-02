@@ -42,3 +42,17 @@ jobs:
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/shareoff_worker_test
         run: node worker-smoke.mjs
+      - name: Browser journey on production builds
+        env:
+          APP_ORIGIN: http://127.0.0.1:3000
+          MONGODB_URI: mongodb://127.0.0.1:27017/shareoff_browser_test
+        run: |
+          export AUTH_SECRET="$(openssl rand -hex 48)" WALLET_KEY="$(openssl rand -hex 32)"
+          node apps/api/dist/server.js &
+          api=$!
+          yarn workspace @shareoff/web start -H 127.0.0.1 &
+          web=$!
+          trap 'kill "$api" "$web" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:4000/api/v1/ready
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS "$APP_ORIGIN" >/dev/null
+          node apps/api/browser-smoke.mjs

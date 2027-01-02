@@ -268,6 +268,21 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal((await swap(peer,offer)).statusCode,403)
   assert.equal((await action(outsider,'restore')).statusCode,200)
   assert.equal((await call('cases',undefined,outsider)).json().audit.length,3)
+  const manage=(cookie:string,body:object)=>call('console',body,cookie)
+  await manage(fresh,{action:'apply',name:'Demo merchant'})
+  const company=(await call('console',undefined,fresh)).json().account._id
+  assert.equal((await manage(fresh,{action:'approve',id:company})).statusCode,403)
+  assert.equal((await manage(outsider,{action:'approve',id:company})).statusCode,200)
+  const item={title:'Sample deal',brand:'Example',category:'Food',terms:'Test only',expiry:'2099-01-01',url:'https://example.org/',sponsored:false}
+  const dealId=(await manage(fresh,{action:'submit',item})).json().id
+  assert.equal((await call('deals')).json().items.length,0)
+  assert.equal((await manage(outsider,{action:'publish',id:dealId})).statusCode,200)
+  assert.equal((await call('visit/'+dealId,{})).json().url,item.url)
+  const conversion={action:'conversion',id:dealId,reference:'test-ref',paise:123}
+  assert.equal((await manage(outsider,conversion)).statusCode,200)
+  assert.equal((await manage(outsider,conversion)).statusCode,409)
+  assert.equal((await manage(outsider,{action:'grant',id:company})).statusCode,200)
+  assert.equal((await call('favorite',{brand:'Example',save:true},fresh)).statusCode,200)
   })
   await call('logout',{},fresh)
   assert.equal((await call('me',undefined,fresh)).statusCode,401)

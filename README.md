@@ -64,3 +64,7 @@ Socket.IO uses the same-origin /api/v1/events polling endpoint through the Next.
 Open /cases from a conversation or eligible sandbox purchase. One submission per participant per accepted exchange, or per sandbox buyer per eligible order. An optional image is re-encoded as WebP and stored in MongoDB. Only the submitter and independent admins can access it. Redact secrets before upload. No automatic evidence deletion is configured.
 
 Admins use /cases for the latest 100 cases and 50 audit entries. Priority is capped at 100 with 10 points per distinct reporting member in 30 days and 25 per upheld case. Scores never trigger automatic penalties. Moderators can restrict or restore trading after an upheld case. Decisions and audit events require MongoDB transactions. Sandbox refund requests need a submitted case for review. Approval does not transfer funds.
+
+## Platform console
+
+Open /console for merchant applications and promotion submission. Existing admins use the same page for moderation, publishing, complimentary premium grants, and manually reported conversions. No default admin credentials are created. Use a trusted verified account provisioned through database administration. Review HTTPS destinations before publishing. /deals displays approved active offers and records aggregate outbound clicks. Premium users can follow brands. No paid subscription collection or partner API reconciliation is enabled. The console currently displays up to 100 entries per list and 50 audit events. Public deals are capped at 200.
