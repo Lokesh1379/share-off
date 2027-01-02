@@ -12,6 +12,7 @@ export default function Deals(){
   try{
    if(brand)await platform('favorite',{brand,save:!data.favorites.includes(brand)})
    set(await platform('deals'))
+   if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView())
   }catch(e){tell((e as Error).message)}
  }
  useEffect(()=>{void reload()},[])
@@ -23,7 +24,7 @@ export default function Deals(){
  {data.until&&<button onClick={()=>only(!saved)}>{saved?'All offers':'Favourite brands'}</button>}</div>
  <p role="status">{notice}</p>
  {!list.length&&<p>No matching published deals.</p>}
- <div className="cards">{list.map(x=><article key={x._id}><small>{x.sponsored?'Sponsored · ':''}{x.category} · {x.brand}</small>
+ <div className="cards">{list.map(x=><article id={x._id} key={x._id}><small>{x.sponsored?'Sponsored · ':''}{x.category} · {x.brand}</small>
  <h3>{x.title}</h3><p>{x.terms}</p><p>Expires {x.expiry} IST</p>
  <div className="row"><button onClick={async()=>{try{const {url}=await platform('visit/'+x._id,{});location.assign(url)}catch(e){tell((e as Error).message)}}}>Visit merchant ↗</button>
  {data.until&&<button onClick={()=>reload(x.brand)}>{data.favorites.includes(x.brand)?'Unfollow':'Follow brand'}</button>}</div></article>)}</div></main>
