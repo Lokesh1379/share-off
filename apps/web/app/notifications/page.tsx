@@ -1,4 +1,6 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
+import '../workspace.css'
 import {useState,useEffect,useRef} from 'react'
 import './notifications.css'
 
@@ -19,6 +21,7 @@ async function request(path='',body?:object){
   return res.json()
 }
 export default function Notifications(){
+  const [unread,filter]=useState(false)
   const [data,setData]=useState<Inbox>()
   const [settings,set]=useState<Settings>()
   const [message,tell]=useState('')
@@ -36,18 +39,18 @@ export default function Notifications(){
     finally{wait(false)}
   }
   useEffect(()=>{if(!started.current){started.current=true;void update()}},[])
-  return <main className="notifications">
-    <header><a href="/">ShareOff</a><a href="/wallet">My wallet →</a></header>
-    <h1>Reminders</h1>
+  return <main className="member workspace notifications"><MemberHeader active="notifications"/>
+    <div className="banner"><small>COUPON EXPIRY</small><h1>Reminders</h1><p>{data?data.preferences.time+' IST · '+(data.preferences.days.length&&(data.preferences.inbox||data.preferences.email)?'Schedule active':'Reminders paused'):'Manage your expiry alerts.'}</p></div>
     <p role="status">{message}</p>
     {!data||!settings?busy?'Loading…':<button onClick={()=>update()}>Reload</button>:
     <div className="columns">
       <div>
-        <div className="bar"><strong>{data.unread} unread</strong>
+        <div className="bar"><strong>{data.unread} unread</strong><button aria-pressed={unread} onClick={()=>filter(!unread)}>{unread?'Show all':'Unread only'}</button>
           <button disabled={busy||!data.unread} onClick={()=>update('/read',{id:'all'})}>Mark all read</button>
         </div>
         {!data.items.length&&<p>Your reminders will appear here as coupons approach expiry.</p>}
-        {data.items.map(x=><div className="notice" key={x._id} data-read={x.read}>
+        {unread&&data.items.length>0&&!data.items.some(x=>!x.read)&&<p>No unread reminders in this view.</p>}
+        {data.items.filter(x=>!unread||!x.read).map(x=><div className="notice" key={x._id} data-read={x.read}>
           <small>{new Date(x.created).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})} · {x.days?x.days+' day'+(x.days===1?'':'s')+' before expiry':'Expiry day'}</small>
           <h3>{x.title}</h3>
           <div className="bar"><span>Expiry · {x.expiry}</span>

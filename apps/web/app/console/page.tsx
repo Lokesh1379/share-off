@@ -1,4 +1,6 @@
 'use client'
+import {MemberHeader} from '../MemberHeader'
+import '../workspace.css'
 import {useState,useEffect,useRef} from 'react'
 import {platform} from '../platform'
 import '../wallet/wallet.css'
@@ -9,6 +11,8 @@ type Board={admin:boolean,account?:Person,metrics:Record<string,number>,users:Pe
  listings:{title:string,listing:{id:string,hidden:boolean}}[],reports:{id:string,reason:string}[],flags:{subject:string,reason:string}[],
  audit:{actor:string,id:string,action:string,created:string}[]}
 export default function ConsolePage(){
+ const [query,search]=useState('')
+ const matches=(...fields:string[])=>fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())
  const [data,set]=useState<Board>()
  const [message,tell]=useState('')
  const [busy,wait]=useState(false)
@@ -26,8 +30,8 @@ export default function ConsolePage(){
  function button(label:string,action:string,id:string){
    return <button disabled={busy} onClick={()=>{if(confirm(label+'?'))void run(action,id)}}>{label}</button>
  }
- return <main className="wallet console"><header><a href="/deals">← Deals</a><a href="/cases">Disputes</a><a href="/account">Account</a></header>
- <h1>{data?.admin?'Admin dashboard':'Merchant console'}</h1>
+ return <main className="member workspace wallet console"><MemberHeader active="console"/>
+ <div className="banner"><small>PLATFORM TOOLS</small><h1>{data?.admin?'Admin dashboard':'Merchant console'}</h1><div className="jump"><a href="/cases">Disputes →</a><a href="/deals">Published deals →</a></div></div>
  <p role="status">{message}</p>
  {data?.admin&&<div className="metrics">{Object.entries(data.metrics).map(([key,value])=><div key={key}><strong>{value}</strong>{key.replace(/([A-Z])/g,' $1')}</div>)}</div>}
  {data&&!data.admin&&(!data.account?<form onSubmit={e=>{e.preventDefault();void run('apply',undefined,{name:new FormData(e.currentTarget).get('name')})}}>
@@ -36,8 +40,10 @@ export default function ConsolePage(){
  <form onSubmit={e=>{e.preventDefault();const values=new FormData(e.currentTarget);void run('submit',undefined,{item:{...Object.fromEntries(values),sponsored:values.has('sponsored')}})}}>
  {['title','brand','category','terms','url','expiry'].map(k=><label key={k}>{k==='url'?'HTTPS destination':k}<input name={k} required type={k==='url'?'url':k==='expiry'?'date':'text'} maxLength={k==='terms'?1000:k==='url'?2048:100}/></label>)}
  <label><input type="checkbox" name="sponsored"/> Sponsored</label><button disabled={busy}>Submit for review</button></form></details>}
+ <input type="search" className="lookup" value={query} onChange={e=>search(e.target.value)} aria-label="Search console" placeholder={data?.admin?'Search loaded deals, members and merchants':'Search your deals'}/>
  <details open><summary>Deals and affiliate performance</summary>
- {data?.offers.map(x=><div className="entry" key={x._id}>
+ {data&&!data.offers.some(x=>matches(x.title,x.brand,x.category,x.status))&&<p>No matching deals.</p>}
+ {data?.offers.filter(x=>matches(x.title,x.brand,x.category,x.status)).map(x=><div className="entry" key={x._id}>
  <strong>{x.title} · {x.status}</strong><p>{x.brand} · {x.category} · {x.expiry} {x.sponsored?'· Sponsored':''}</p>
  <p>{x.terms}</p><code>{x.url}</code>
  <p>{x.clicks} clicks · {x.report?.count||0} reported conversions · ₹{((x.report?.total||0)/100).toFixed(2)} commission</p>
@@ -49,10 +55,10 @@ export default function ConsolePage(){
  if(amount&&/^\d+(\.\d{1,2})?$/.test(amount))void run('conversion',x._id,{reference,paise:Math.round(Number(amount)*100)})
  }}>Record conversion</button></div>}</div>)}</details>
  {data?.admin&&<>
- <details><summary>Merchant applications</summary>{data.merchants.map(m=><div className="row" key={m._id}>{m.name} · {m.status}
+ <details><summary>Merchant applications</summary>{data.merchants.filter(x=>matches(x.name,x.status)).map(m=><div className="row" key={m._id}>{m.name} · {m.status}
  {m.status!=='approved'&&button('Approve','approve',m._id)}{m.status!=='rejected'&&button('Reject and archive deals','reject',m._id)}</div>)}</details>
  <details><summary>Members and premium access</summary><p>Complimentary access enables favourite brand filters. No payment is collected.</p>
- {data.users.map(x=><div className="entry" key={x._id}>{x.name} · {x.role} {x.restricted?'· Restricted':''}<p>{x._id}</p>
+ {data.users.filter(x=>matches(x.name,x._id,x.role)).map(x=><div className="entry" key={x._id}>{x.name} · {x.role} {x.restricted?'· Restricted':''}<p>{x._id}</p>
  <div className="row tools">{button('Grant 30 days','grant',x._id)}{button('Revoke premium','revoke',x._id)}</div></div>)}</details>
  <details><summary>Listing and member reports</summary>
  {data.flags.map((x,i)=><p key={i}>Member {x.subject} · {x.reason}</p>)}
