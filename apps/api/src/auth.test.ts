@@ -260,7 +260,7 @@ test('account lifecycle with isolated MongoDB', {skip:!process.env.TEST_MONGO_UR
   assert.equal((await call(route+'/image',undefined,fresh)).statusCode,200)
   const action=(cookie:string,action:string)=>call(route,{action,reason:'Test moderator decision'},cookie)
   assert.equal((await action(peer,'upheld')).statusCode,403)
-  const moderator=(await call('me',undefined,outsider)).json().id
+  const moderator=(await mongoose.connection.db!.collection<{_id:string,google?:string,phone?:string}>('users').findOne(outsider===other?{google:'123'}:{phone:'+919111111111'}))!._id
   await mongoose.connection.db!.collection<{_id:string,role:string}>('users').updateOne({_id:moderator},{$set:{role:'admin'}})
   assert.equal((await action(outsider,'upheld')).statusCode,200)
   assert.equal((await action(outsider,'dismissed')).statusCode,409)
