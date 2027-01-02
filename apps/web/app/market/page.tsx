@@ -18,7 +18,7 @@ async function request(path:string,body?:object){
  return result
 }
 export default function Market(){
- const {t}=useLanguage()
+ const {t:translate}=useLanguage()
  const [items,set]=useState<Card[]>([])
  const [search,query]=useState('')
  const [category,filter]=useState('')
@@ -58,13 +58,13 @@ export default function Market(){
    finally{wait(false);window.scrollTo(0,0)}
  }
  return <main className="member wallet"><MemberHeader active="market"/>
- <div className="banner"><small>{t('COMMUNITY MARKETPLACE')}</small><h1>{t('Free coupons')}</h1>
+ <div className="banner"><small>{translate('COMMUNITY MARKETPLACE')}</small><h1>{translate('Free coupons')}</h1>
  <p>Shared by members. Check the terms before claiming. ShareOff cannot confirm whether a code still works.</p></div>
- <nav className="row filters"><a href="/market">{t('Explore')}</a><a href="/market?view=saved">{t('Wishlist')}</a><a href="/market?view=mine">{t('My listings')}</a><a href="/sandbox">{t('Test checkout ↗')}</a></nav>
+ <nav className="row filters"><a href="/market">{translate('Explore')}</a><a href="/market?view=saved">{translate('Wishlist')}</a><a href="/market?view=mine">{translate('My listings')}</a><a href="/sandbox">{translate('Test checkout ↗')}</a></nav>
  <div className="row tools"><input aria-label="Search" placeholder="Search brand, title or category" maxLength={80} value={search} onChange={e=>{query(e.target.value);go(1)}}/>
- <input aria-label={t('Category')} placeholder="Exact category" maxLength={50} value={category} onChange={e=>{filter(e.target.value);go(1)}}/></div>
+ <input aria-label={translate('Category')} placeholder="Exact category" maxLength={50} value={category} onChange={e=>{filter(e.target.value);go(1)}}/></div>
  <p role="status">{message}</p>
- {loading?<p>Loading offers…</p>:!items.length?<p>No matching offers. <a href="/wallet">{t('Share from your wallet')}</a></p>:
+ {loading?<p>Loading offers…</p>:!items.length?<p>No matching offers. <a href="/wallet">{translate('Share from your wallet')}</a></p>:
  <div className="cards">{items.map(x=><article key={x.id}>
  <small>{x.brand} · {x.category} · {x.visibility}</small>
  <h2>{x.type==='fixed'?'₹':''}{x.value}{x.type==='percent'?'%':''} off</h2>
@@ -74,12 +74,12 @@ export default function Market(){
  <div className="row">{x.mine?<>{x.visibility==='private'&&<button onClick={async()=>{
  const url=location.origin+'/market#'+x.id
  try{await navigator.clipboard.writeText(url);tell('Private link copied.')}catch{prompt('Copy private link',url)}
- }}>{t('Copy private link')}</button>}
- <button disabled={busy} onClick={()=>act(x,'withdraw')}>{t('Stop sharing')}</button></>:
- <><button disabled={busy} onClick={()=>act(x,'claim')}>{t('Claim free')}</button>
+ }}>{translate('Copy private link')}</button>}
+ <button disabled={busy} onClick={()=>act(x,'withdraw')}>{translate('Stop sharing')}</button></>:
+ <><button disabled={busy} onClick={()=>act(x,'claim')}>{translate('Claim free')}</button>
  {x.visibility==='public'&&<button disabled={busy} onClick={()=>act(x,'save')}>{x.saved?'Remove from wishlist':'Save'}</button>}
- <button disabled={busy} onClick={()=>act(x,'report')}>{t('Report')}</button></>}</div>
+ <button disabled={busy} onClick={()=>act(x,'report')}>{translate('Report')}</button></>}</div>
  </article>)}</div>}
- {(more||page>1)&&<div className="row"><button disabled={page===1} onClick={()=>go(page-1)}>{t('Previous')}</button>{page}<button disabled={!more} onClick={()=>go(page+1)}>{t('Next')}</button></div>}
+ {(more||page>1)&&<div className="row"><button disabled={page===1} onClick={()=>go(page-1)}>{translate('Previous')}</button>{page}<button disabled={!more} onClick={()=>go(page+1)}>{translate('Next')}</button></div>}
  </main>
 }

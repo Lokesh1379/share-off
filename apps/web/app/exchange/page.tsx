@@ -23,7 +23,7 @@ async function request(body?:object,path='/exchanges'){
  return result
 }
 export default function Exchange(){
- const {t}=useLanguage()
+ const {t:translate}=useLanguage()
  const [board,set]=useState<Board>()
  const [busy,wait]=useState(false)
  const [note,tell]=useState('')
@@ -55,25 +55,25 @@ export default function Exchange(){
    </select></div>
  }
  return <main className="member wallet"><MemberHeader active="exchange"/>
- <div className="banner"><small>{t('MEMBER EXCHANGES')}</small><h1>{t('Coupon exchange')}</h1>
+ <div className="banner"><small>{translate('MEMBER EXCHANGES')}</small><h1>{translate('Coupon exchange')}</h1>
  <p>List a transferable coupon from your wallet. A swap is free and final. Only the code and offer details transfer. Private notes, screenshots and links are removed.</p>
  <p>Members confirm eligibility. Check the terms before agreeing. ShareOff cannot verify redemption with merchants.</p></div>
- <div className="row tabs">{['Explore','My listings','Requests','History'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>tab(m)}>{t(m)}{m==='Requests'&&board?' · '+board.history.filter(t=>t.state==='pending'&&!t.outgoing).length:''}</button>)}<button disabled={busy} onClick={()=>update()}>{t('Refresh')}</button></div>
+ <div className="row tabs">{['Explore','My listings','Requests','History'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>tab(m)}>{translate(m)}{m==='Requests'&&board?' · '+board.history.filter(t=>t.state==='pending'&&!t.outgoing).length:''}</button>)}<button disabled={busy} onClick={()=>update()}>{translate('Refresh')}</button></div>
  <p role="status">{note}</p>
  {board&&(mode==='Explore'||mode==='My listings'?<>
- {!offers.length&&<p>No active listings here. <a href="/wallet">{t('List a coupon')}</a></p>}
+ {!offers.length&&<p>No active listings here. <a href="/wallet">{translate('List a coupon')}</a></p>}
  <div className="cards">{offers.map(x=><article key={x.id}>
  <Details x={x}/>
- {x.mine?<button disabled={busy} onClick={()=>confirm('Withdraw this listing and close its requests?')&&update({},'/market/'+x.id+'/withdraw')}>{t('Withdraw')}</button>:choose(x)}
+ {x.mine?<button disabled={busy} onClick={()=>confirm('Withdraw this listing and close its requests?')&&update({},'/market/'+x.id+'/withdraw')}>{translate('Withdraw')}</button>:choose(x)}
  </article>)}</div></>:<>
  {!trades.length&&<p>No exchanges here yet.</p>}
  <div className="cards">{trades.map(t=><article key={t.id}>
  <small>{t.outgoing?'Sent':'Received'} · {t.state} · {new Date(t.created).toLocaleDateString('en-IN')}</small>
- <p><a href={'/messages?id='+t.id}>{t('Messages')}</a></p><h3>{t('You give')}</h3><Details x={t.outgoing?t.give:t.want}/>
- <h3>{t('You receive')}</h3><Details x={t.outgoing?t.want:t.give}/>
- {t.state==='pending'&&(t.outgoing?<button disabled={busy} onClick={()=>update({action:'cancel',id:t.id})}>{t('Cancel request')}</button>:<>
- <div className="row"><button disabled={busy} onClick={()=>confirm('Complete this permanent exchange and close competing offers?')&&update({action:'accept',id:t.id})}>{t('Accept swap')}</button>
- <button disabled={busy} onClick={()=>update({action:'reject',id:t.id})}>{t('Reject')}</button></div>
+ <p><a href={'/messages?id='+t.id}>{translate('Messages')}</a></p><h3>{translate('You give')}</h3><Details x={t.outgoing?t.give:t.want}/>
+ <h3>{translate('You receive')}</h3><Details x={t.outgoing?t.want:t.give}/>
+ {t.state==='pending'&&(t.outgoing?<button disabled={busy} onClick={()=>update({action:'cancel',id:t.id})}>{translate('Cancel request')}</button>:<>
+ <div className="row"><button disabled={busy} onClick={()=>confirm('Complete this permanent exchange and close competing offers?')&&update({action:'accept',id:t.id})}>{translate('Accept swap')}</button>
+ <button disabled={busy} onClick={()=>update({action:'reject',id:t.id})}>{translate('Reject')}</button></div>
  {choose(t.give,t)}</>)}</article>)}</div></>)}
  </main>
 }
