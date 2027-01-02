@@ -9,3 +9,13 @@ header{display:flex;justify-content:space-between;align-items:center}header a{fo
 .panel p{font-size:15px;overflow-wrap:anywhere}.links{margin-top:10px}
 
 header{flex-wrap:wrap;gap:14px}header a{padding:6px 0}
+
+html[data-theme=dark]{color-scheme:dark;--paper:#17352f}
+html[data-theme=dark] body{background:#091e1a;color:#edf6ed}
+html[data-theme=dark] :is(.panel,.wallet form,.console details,.notifications form,.notifications .notice,.inbox aside,.chat,.bubble,.messages .log,.inbox aside button){background:var(--paper);color:#edf6ed;border-color:#48635b}
+html[data-theme=dark] :is(input,textarea,select,option){background:#0c2823;color:#f5fff6;border-color:#66817a}
+html[data-theme=dark] :is(.panel .links button,.panel .back,main a:not(header a):not(.home a)){color:#c3fb7a}
+html[data-theme=dark] :is(.notifications .notice[data-read=false],.bubble.own,.inbox aside button[aria-pressed=true]){background:#235946}
+html[data-theme=dark] .console [role=status]:not(:empty){color:#103c31}
+html[data-theme=dark] header{border-color:#37584f}
+:focus-visible{outline:3px solid #e68b61;outline-offset:3px}
