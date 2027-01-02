@@ -8,7 +8,8 @@
     "build": "tsc",
     "test": "tsx --test src/*.test.ts",
     "start": "node dist/server.js",
-    "worker": "node --env-file=.env --import tsx src/worker.ts"
+    "worker": "node --env-file=.env --import tsx src/worker.ts",
+    "seed:demo": "node --env-file-if-exists=.env --import tsx demo.mjs"
   },
   "dependencies": {
     "fastify": "^5",

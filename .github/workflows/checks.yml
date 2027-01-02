@@ -37,6 +37,13 @@ jobs:
       - run: corepack enable
       - run: yarn install --non-interactive
       - run: yarn test
+      - name: Validate isolated demo data and repeat run
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/shareoff_demo
+        run: |
+          export DEMO_PASSWORD="$(openssl rand -hex 24)" WALLET_KEY="$(openssl rand -hex 32)"
+          yarn workspace @shareoff/api seed:demo
+          yarn workspace @shareoff/api seed:demo
       - run: yarn build
       - name: Check compiled reminder worker
         working-directory: apps/api
