@@ -35,3 +35,9 @@ html[data-theme=dark] .member{--line:#36594e;--surface:#17352f}
 .member .panel a{color:inherit;text-underline-offset:4px}
 @media(max-width:960px){.memberHeader nav{order:3;width:100%;justify-content:center;flex-wrap:wrap}.member .memberHeader{gap:10px}.member .accountGrid{grid-template-columns:1fr;max-width:540px;margin-top:24px}.accountGrid .banner{order:2;padding-bottom:32px}}
 @media(max-width:620px){.member .memberHeader{padding:14px 0}.memberHeader .wordmark{font-size:20px}.memberHeader div,.memberHeader nav{gap:2px}.memberHeader nav{justify-content:space-between}.memberHeader a,.member .memberHeader button{padding:8px 5px}.memberHeader nav a{font-size:13px}.member .banner,.member.wallet .row.banner{margin:18px 0}.member.wallet .filters a,.member.wallet .tabs button{padding:9px;font-size:14px}.member.wallet .filters a:last-child{margin-left:0}.member.wallet .row{gap:7px}.member.wallet .tools input{width:100%}.member.wallet article{padding:20px}.member.wallet .cards{grid-template-columns:minmax(0,1fr)}}
+
+.member .memberHeader select{font:500 14px system-ui;padding:8px;max-width:98px;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:10px}
+.memberHeader div,.memberHeader nav{flex-wrap:wrap}
+.member:not(:lang(en)) :is(h1,h2,small,button,label){letter-spacing:normal;line-height:1.45;text-transform:none}
+.member:not(:lang(en)) :is(button,a){overflow-wrap:anywhere}
+@media(max-width:620px){.member .memberHeader div{margin-left:auto}.memberHeader nav{justify-content:center}}

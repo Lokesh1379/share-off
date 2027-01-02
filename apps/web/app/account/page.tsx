@@ -1,4 +1,5 @@
 'use client'
+import {useLanguage} from '../language'
 import {MemberHeader} from '../MemberHeader'
 import { useState, useEffect, useRef } from 'react'
 import Script from 'next/script'
@@ -17,6 +18,7 @@ async function request(path:string,data?:Record<string,string>) {
   return result
 }
 export default function Account() {
+ const {t:translate}=useLanguage()
   const [mode,setMode] = useState<Mode>('login')
   const [user,setUser] = useState<User|null>(null)
   const [sessions,setSessions] = useState<Session[]>([])
@@ -63,19 +65,19 @@ export default function Account() {
     id?.initialize({client_id:providers.google,callback:({credential})=>void submit('google',{credential})})
     id?.renderButton(googleButton.current,{theme:'outline'})
   },[loaded,providers.google,user,mode])
-  return <main className="member account"><MemberHeader active="account"/><div className="accountGrid"><aside className="banner"><small>SHAREOFF</small><h2>{user?'Your shortcuts':'One wallet for all your offers.'}</h2><p>{user?'Jump back into your wallet or check your latest requests.':'Save codes, set expiry reminders and trade eligible coupons with other members.'}</p><a href="/deals">Discover deals ↗</a><a href="/market">Browse free coupons ↗</a>{user&&<a href="/exchange">Check exchanges ↗</a>}</aside><div className="panel">
-    <small>MY ACCOUNT</small>
-    <h1>{user?'Your profile':labels[mode]}</h1>
+  return <main className="member account"><MemberHeader active="account"/><div className="accountGrid"><aside className="banner"><small>SHAREOFF</small><h2>{translate(user?'Your shortcuts':'One wallet for all your offers.')}</h2><p>{user?'Jump back into your wallet or check your latest requests.':'Save codes, set expiry reminders and trade eligible coupons with other members.'}</p><a href="/deals">{translate('Discover deals ↗')}</a><a href="/market">{translate('Browse free coupons ↗')}</a>{user&&<a href="/exchange">{translate('Check exchanges ↗')}</a>}</aside><div className="panel">
+    <small>{translate('MY ACCOUNT')}</small>
+    <h1>{translate(user?'Your profile':labels[mode])}</h1>
     {user ? <>
-      <p><a href="/console">Merchant and admin console</a> · <a href="/cases">Disputes</a></p><a href="/wallet">Open my wallet →</a><p>{user.email || user.phone}</p>
+      <p><a href="/console">{translate('Merchant and admin console')}</a> · <a href="/cases">{translate('Disputes')}</a></p><a href="/wallet">{translate('Open my wallet →')}</a><p>{user.email || user.phone}</p>
       <form onSubmit={e=>{e.preventDefault();void submit('profile',{name:String(new FormData(e.currentTarget).get('name'))})}}>
-        <label>Display name<input required maxLength={64} name="name" defaultValue={user.name}/></label>
-        <button disabled={busy}>Save name</button>
+        <label>{translate('Display name')}<input required maxLength={64} name="name" defaultValue={user.name}/></label>
+        <button disabled={busy}>{translate('Save name')}</button>
       </form>
-      <h3>Active sessions</h3>
+      <h3>{translate('Active sessions')}</h3>
       {sessions.map(s=><p key={s.id}>{new Date(s.created).toLocaleString()} {s.current?' · This device':
-        <button disabled={busy} onClick={()=>submit('revoke',{id:s.id})}>Revoke</button>}</p>)}
-      <button disabled={busy} onClick={()=>submit('logout',{})}>Sign out</button>
+        <button disabled={busy} onClick={()=>submit('revoke',{id:s.id})}>{translate('Revoke')}</button>}</p>)}
+      <button disabled={busy} onClick={()=>submit('logout',{})}>{translate('Sign out')}</button>
     </> : <>
       <form key={mode} onSubmit={e=>{
         e.preventDefault()
@@ -83,19 +85,19 @@ export default function Account() {
         if (mode==='verify'||mode==='reset') data.token=token.current
         void submit(mode,data)
       }}>
-        {mode==='register' && <label>Display name<input name="name" autoComplete="name" required maxLength={64}/></label>}
-        {['register','login','forgot'].includes(mode) && <label>Email<input type="email" name="email" autoComplete="email" required/></label>}
-        {['login','register','verify','reset'].includes(mode) && <label>{mode==='verify'?'Confirm the password you registered with':mode==='reset'?'New password':'Password'}<input type="password" name="password" required minLength={12} maxLength={128} placeholder="At least 12 characters" autoComplete={mode==='login'||mode==='verify'?'current-password':'new-password'}/></label>}
-        {(mode==='sms'||mode==='otp') && <label>Indian mobile number<input type="tel" name="phone" required value={phone} onChange={e=>setPhone(e.target.value)} readOnly={mode==='otp'}/></label>}
-        {mode==='otp' && <label>SMS code<input name="otp" inputMode="numeric" autoComplete="one-time-code" required maxLength={6}/></label>}
-        <button disabled={busy}>{busy?'Please wait…':labels[mode]}</button>
+        {mode==='register' && <label>{translate('Display name')}<input name="name" autoComplete="name" required maxLength={64}/></label>}
+        {['register','login','forgot'].includes(mode) && <label>{translate('Email')}<input type="email" name="email" autoComplete="email" required/></label>}
+        {['login','register','verify','reset'].includes(mode) && <label>{translate(mode==='verify'?'Confirm the password you registered with':mode==='reset'?'New password':'Password')}<input type="password" name="password" required minLength={12} maxLength={128} placeholder="At least 12 characters" autoComplete={mode==='login'||mode==='verify'?'current-password':'new-password'}/></label>}
+        {(mode==='sms'||mode==='otp') && <label>{translate('Indian mobile number')}<input type="tel" name="phone" required value={phone} onChange={e=>setPhone(e.target.value)} readOnly={mode==='otp'}/></label>}
+        {mode==='otp' && <label>{translate('SMS code')}<input name="otp" inputMode="numeric" autoComplete="one-time-code" required maxLength={6}/></label>}
+        <button disabled={busy}>{translate(busy?'Please wait…':labels[mode])}</button>
       </form>
       {mode==='login'?<div className="links">
-        {providers.email && <><button onClick={()=>change('register')}>Create account</button><button onClick={()=>change('forgot')}>Forgot password?</button></>}
-        {providers.sms && <button onClick={()=>change('sms')}>Use mobile number</button>}
+        {providers.email && <><button onClick={()=>change('register')}>{translate('Create account')}</button><button onClick={()=>change('forgot')}>{translate('Forgot password?')}</button></>}
+        {providers.sms && <button onClick={()=>change('sms')}>{translate('Use mobile number')}</button>}
         {providers.google && <><Script src="https://accounts.google.com/gsi/client" onReady={()=>setLoaded(true)}/><div ref={googleButton}/></>}
         {providers.email===false && <p>Email registration and recovery are currently unavailable.</p>}
-      </div>:<button className="back" onClick={()=>change('login')}>Back to sign in</button>}
+      </div>:<button className="back" onClick={()=>change('login')}>{translate('Back to sign in')}</button>}
     </>}
     <p role="status">{note}</p>
   </div></div></main>
