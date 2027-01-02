@@ -8,12 +8,14 @@ type User = {name:string,email?:string,phone?:string}
 type Session = {id:string,current:boolean,created:string}
 type Google = {accounts:{id:{initialize:(config:{client_id:string,callback:(data:{credential:string})=>void})=>void,
   renderButton:(el:HTMLElement,config:{theme:string})=>void}}}
-const labels = {login:'Sign in',register:'Create account',forgot:'Send reset link',reset:'Reset password',
+const labels = {login:'Sign in',register:'Create account',resend:'Resend verification email',forgot:'Send reset link',reset:'Reset password',
   verify:'Verify email',sms:'Send SMS code',otp:'Verify code'}
 type Mode = keyof typeof labels
 async function request(path:string,data?:Record<string,string>) {
   const response = await fetch('/api/v1/auth/'+path,data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {cache:'no-store'})
   const result = await response.json().catch(()=>({}))
+  if (response.status===401 && path==='reset') throw new Error('This link is invalid or expired. Request another password reset.')
+  if (response.status===401 && path==='verify') throw new Error('Check your registration password and use the latest verification link.')
   if (!response.ok) throw new Error(result.error || 'Account service unavailable.')
   return result
 }
@@ -54,7 +56,9 @@ export default function Account() {
       const result = await request(path,data)
       if (path==='logout') {setUser(null);setSessions([]);change('login')}
       else if (path==='revoke') setSessions(await request('sessions'))
-      else if (result.message) {setMode(path==='sms'?'otp':'login');setNote(result.message)}
+      else if (result.message) {setMode(path==='sms'?'otp':'login');setNote(['register','resend','forgot'].includes(path)
+        ? 'If eligible, check your inbox and spam folder. Use the newest link within 20 minutes.'
+        : result.message)}
       else await signedIn(result)
     } catch (e) {setNote(e instanceof Error?e.message:'Please retry.')}
     finally {setBusy(false)}
@@ -85,15 +89,16 @@ export default function Account() {
         if (mode==='verify'||mode==='reset') data.token=token.current
         void submit(mode,data)
       }}>
+        {mode==='resend' && <p>Wait one minute after requesting a link, then enter your registration email and password. If the link expired after 20 minutes, create the account again.</p>}
         {mode==='register' && <label>{translate('Display name')}<input name="name" autoComplete="name" required maxLength={64}/></label>}
-        {['register','login','forgot'].includes(mode) && <label>{translate('Email')}<input type="email" name="email" autoComplete="email" required/></label>}
-        {['login','register','verify','reset'].includes(mode) && <label>{translate(mode==='verify'?'Confirm the password you registered with':mode==='reset'?'New password':'Password')}<input type="password" name="password" required minLength={12} maxLength={128} placeholder="At least 12 characters" autoComplete={mode==='login'||mode==='verify'?'current-password':'new-password'}/></label>}
+        {['register','resend','login','forgot'].includes(mode) && <label>{translate('Email')}<input type="email" name="email" autoComplete="email" required/></label>}
+        {['login','register','resend','verify','reset'].includes(mode) && <label>{translate(mode==='verify'?'Confirm the password you registered with':mode==='reset'?'New password':'Password')}<input type="password" name="password" required minLength={12} maxLength={128} placeholder="At least 12 characters" autoComplete={mode==='login'||mode==='resend'||mode==='verify'?'current-password':'new-password'}/></label>}
         {(mode==='sms'||mode==='otp') && <label>{translate('Indian mobile number')}<input type="tel" name="phone" required value={phone} onChange={e=>setPhone(e.target.value)} readOnly={mode==='otp'}/></label>}
         {mode==='otp' && <label>{translate('SMS code')}<input name="otp" inputMode="numeric" autoComplete="one-time-code" required maxLength={6}/></label>}
         <button disabled={busy}>{translate(busy?'Please wait…':labels[mode])}</button>
       </form>
       {mode==='login'?<div className="links">
-        {providers.email && <><button onClick={()=>change('register')}>{translate('Create account')}</button><button onClick={()=>change('forgot')}>{translate('Forgot password?')}</button></>}
+        {providers.email && <><button onClick={()=>change('register')}>{translate('Create account')}</button><button onClick={()=>change('resend')}>{translate(labels.resend)}</button><button onClick={()=>change('forgot')}>{translate('Forgot password?')}</button></>}
         {providers.sms && <button onClick={()=>change('sms')}>{translate('Use mobile number')}</button>}
         {providers.google && <><Script src="https://accounts.google.com/gsi/client" onReady={()=>setLoaded(true)}/><div ref={googleButton}/></>}
         {providers.email===false && <p>Email registration and recovery are currently unavailable.</p>}
